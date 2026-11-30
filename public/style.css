@@ -38,8 +38,21 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--petrol
 #demo label, #sound label { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; background: rgb(18 41 45 / .72); border-radius: 8px; padding: 8px 14px; }
 #demo input, #sound input { flex: 1; min-width: 90px; accent-color: var(--saffron); }
 
-#tip { position: fixed; transform: translate(-50%, -100%); max-width: 320px; padding: 8px 12px; border-radius: 8px; background: var(--paper); color: var(--petrol-deep); font-size: 15px; font-weight: 600; line-height: 1.25; pointer-events: none; }
+#tip { position: fixed; transform: translate(-50%, -100%); max-width: 380px; padding: 8px 12px; border-radius: 8px; background: var(--paper); color: var(--petrol-deep); font-size: 15px; font-weight: 600; line-height: 1.25; pointer-events: none; }
 #tip small { display: block; font-size: 13px; font-weight: 500; }
+#tip p, #card p { margin: 6px 0 0; font-size: 13px; font-weight: 500; line-height: 1.35; }
+#tip .sum, #card .sum { font-weight: 700; }
+#tip .said, #card .said { opacity: .78; }
+
+#card { position: fixed; z-index: 3; transform: translate(-50%, -100%); width: min(400px, calc(100vw - 32px)); padding: 14px 16px; border-radius: 12px; background: var(--paper); color: var(--petrol-deep); box-shadow: 0 10px 30px rgb(8 22 25 / .45); }
+#card h2 { margin: 0 28px 0 0; font-size: 17px; font-weight: 700; line-height: 1.2; }
+#card small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; }
+#card .said { font-size: 14px; }
+#card .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#card .actions a, #card .actions button { font: 700 14px/1 var(--type); border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; text-decoration: none; background: rgb(18 41 45 / .1); color: var(--petrol-deep); }
+#card .actions .go { background: var(--saffron); }
+#card .actions .hint { align-self: center; font-size: 13px; font-weight: 500; opacity: .78; }
+#card .close { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--petrol-deep); font: 700 20px/1 var(--type); cursor: pointer; }
 
 #roster { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); list-style: none; }
 #roster:focus-within { z-index: 2; width: auto; height: auto; overflow: visible; clip-path: none; top: 16px; left: 16px; display: grid; gap: 6px; }

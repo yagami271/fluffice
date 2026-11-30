@@ -224,7 +224,7 @@ function sync(list) {
     if (z === 'front') a.c.sign.draw({ project: projectName(s), title: titleName(s), color: colorOf(s.look), pattern: patternOf(s.look), need: s.need }, s.mood, ago(Date.now() - s.since));
   }
   showing = list;
-  layout(list); say(list); rosterUI(list); dirty = true;
+  layout(list); say(list); rosterUI(list); keepCard(list); dirty = true;
   if (pointer && !$('tip').hidden) hover(pointer);
 }
 const refresh = () => sync(showing);
@@ -324,30 +324,84 @@ function hit(e) {
   }
   return best;
 }
+// What the session last said: the app's summary of the turn, then the start of the answer.
+// The summary of a session at work is about its previous turn: only its current words are shown.
+const words = (s, cut) => [
+  ...(s.summary && s.mood !== 'work' ? [el('p', s.summary, 'sum')] : []),
+  ...(s.said ? [el('p', cut && s.said.length > cut ? `${s.said.slice(0, cut).trimEnd()}…` : s.said, 'said')] : []),
+];
+const status = (s) => `${phraseOf(s)}, ${ago(Date.now() - s.since)} (${T.where[s.app]})`;
+
+function place(node, top, margin) {
+  const p = top.clone().project(camera);
+  node.style.left = `${THREE.MathUtils.clamp((p.x * 0.5 + 0.5) * innerWidth, margin, innerWidth - margin)}px`;
+  node.style.top = `${Math.max(node.offsetHeight + 8, (-p.y * 0.5 + 0.5) * innerHeight)}px`;
+}
+
 function hover(e) {
-  const h = hit(e), tip = $('tip');
-  $('stage').style.cursor = h?.a?.mood === 'done' ? 'pointer' : '';
+  const h = $('card').hidden ? hit(e) : null, tip = $('tip');
+  $('stage').style.cursor = h?.a ? 'pointer' : '';
   tip.hidden = !h;
   if (!h) return;
   if (h.a) {
     const s = h.a.s;
-    tip.replaceChildren(T.label(projectName(s), titleName(s)), el('small', `${phraseOf(s)}, ${ago(Date.now() - s.since)} (${T.where[s.app]})`));
+    tip.replaceChildren(T.label(projectName(s), titleName(s)), el('small', status(s)), ...words(s, 160));
   } else {
     const more = h.list.length - 8;
     tip.replaceChildren(h.title, ...h.list.slice(0, 8).map((s) => el('small', T.label(projectName(s), titleName(s)))), ...(more > 0 ? [el('small', T.more(more))] : []));
   }
-  const p = h.top.clone().project(camera);
-  tip.style.left = `${THREE.MathUtils.clamp((p.x * 0.5 + 0.5) * innerWidth, 170, innerWidth - 170)}px`;
-  tip.style.top = `${Math.max(tip.offsetHeight + 8, (-p.y * 0.5 + 0.5) * innerHeight)}px`;
+  place(tip, h.top, 200);
 }
+
+// A click opens the session's card: what it said, and the way to answer it.
+// Nothing is sent from here: the desktop app opens on the session, and the answer is typed there.
+let carded = null;
+const LINK = /^local_[\w-]{1,64}$/;
+function closeCard() { carded = null; $('card').hidden = true; }
+function openCard(t) {
+  const s = t.a.s, card = $('card'), actions = el('div', '', 'actions');
+  const close = el('button', '×', 'close'); close.type = 'button'; close.setAttribute('aria-label', T.card.close); close.onclick = closeCard;
+  if (demo) {
+    // In the demo, an answer sends the character back to its desk with new work.
+    if (s.mood === 'ask' || s.mood === 'done') {
+      const b = el('button', T.card.demoReply, 'go'); b.type = 'button';
+      b.onclick = () => { closeCard(); const d = demoList.find((x) => x.id === s.id); if (d) { d.state = 'work'; d.since = Date.now(); showDemo(); } };
+      actions.append(b);
+    }
+  } else if (s.link && LINK.test(s.link)) {
+    const go = el('a', T.card.reply, 'go'); go.href = `claude://claude.ai/epitaxy/${s.link}`; go.onclick = () => setTimeout(closeCard, 0);
+    actions.append(go);
+  } else if (s.mood === 'ask' || s.mood === 'done') actions.append(el('span', T.card.terminal, 'hint'));
+  if (s.mood === 'done') { const b = el('button', T.card.seen); b.type = 'button'; b.onclick = () => { closeCard(); acknowledge(s.id); }; actions.append(b); }
+  card.replaceChildren(close, el('h2', T.label(projectName(s), titleName(s))), el('small', status(s)), ...words(s), ...(actions.childNodes.length ? [actions] : []));
+  card.setAttribute('aria-label', titleName(s));
+  carded = { id: s.id, mood: s.mood };
+  $('tip').hidden = true; card.hidden = false;
+  place(card, t.top, 216);
+  (actions.querySelector('.go') ?? close).focus({ preventScroll: true });
+}
+// The card goes away when its session moves on.
+function keepCard(list) {
+  if (!carded) return;
+  const s = list.find((x) => x.id === carded.id);
+  if (!s || s.mood !== carded.mood || !actors.has(s.id)) closeCard();
+}
+
 $('stage').addEventListener('pointermove', (e) => { pointer = { clientX: e.clientX, clientY: e.clientY }; hover(pointer); });
 $('stage').addEventListener('pointerleave', () => { pointer = null; $('tip').hidden = true; });
-$('stage').addEventListener('click', (e) => { const h = hit(e); if (h?.a) acknowledge(h.a.id); });
+$('stage').addEventListener('click', (e) => {
+  const h = hit(e);
+  if (h?.a && carded?.id !== h.a.id) openCard(h); else closeCard();
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && carded) closeCard(); });
 
 // ---------- Demo ----------
 
 let demoList = [], demoMemory = emptyMemory(), live = [];
-const demoSession = (id, [project, title], state, min, i) => ({ id, project, title, app: 'terminal', state, need: 'approval', worked: true, since: Date.now() - min * 60e3 - i * 1000, startedAt: Date.now() - 1e7 + i });
+const demoSession = (id, [project, title], state, min, i) => ({
+  id, project, title, app: 'terminal', state, need: 'approval', worked: true, since: Date.now() - min * 60e3 - i * 1000, startedAt: Date.now() - 1e7 + i,
+  ...T.demoWords[state === 'ask' ? 'ask' : state === 'idle' ? 'done' : 'work'],
+});
 const demoData = () => [['work', 4], ['ask', 1], ['idle', 6], ['work', 12], ['work', 2], ['work', 22], ['idle', 900], ['idle', 2000], ['idle', 5000]]
   .map(([state, min], i) => demoSession(`demo-${i}`, T.demo[i], state, min, i));
 function demoCrowd() {

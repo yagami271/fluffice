@@ -16,6 +16,13 @@ const PORT = Number(process.env.PORT || 4747);
 const CLAUDE = process.env.FLUFFICE_CLAUDE_DIR || process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
 const SESSIONS = path.join(CLAUDE, 'sessions');
 const TRANSCRIPTS = path.join(CLAUDE, 'projects');
+// The desktop app keeps a file per session, even after it has stopped the session's process.
+const DESKTOP = process.env.FLUFFICE_DESKTOP_DIR || (process.platform === 'win32' ? path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Claude')
+  : process.platform === 'darwin' ? path.join(os.homedir(), 'Library', 'Application Support', 'Claude') : path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'Claude'));
+const APP_SESSIONS = path.join(DESKTOP, 'claude-code-sessions');
+const APP_DAYS = 7;
+// The end of the last answer is shown in the bubble. FLUFFICE_NO_SUMMARY=1 keeps every word of the sessions off the page.
+const SUMMARIES = process.env.FLUFFICE_NO_SUMMARY !== '1';
 const HOME = process.env.FLUFFICE_HOME || path.join(os.homedir(), '.fluffice');
 const MEMORY = path.join(HOME, 'memory.json');
 const PIDFILE = path.join(HOME, 'server.pid');
@@ -51,14 +58,26 @@ function saveMemory() {
   } catch (e) { console.error(`Could not save memory: ${e.message}`); }
 }
 
-// ---------- Session titles ----------
-// Claude Code writes a title in the transcript. Only the end of the file is read, and never the messages.
+// ---------- Session titles and last words ----------
+// Claude Code writes a title in the transcript. Only the end of the file is read: the title, and the last answer
+// of Claude for the bubble. What the user wrote is never read.
 
 const titles = new Map();
 const TITLE_FIELDS = new Map(Object.entries({ 'custom-title': 'customTitle', 'ai-title': 'aiTitle' }));
 
 // Names come from folders and transcripts, whose content is not trusted: no control, invisible or reversing characters.
 const clean = (text, max) => (typeof text === 'string' ? [...text.slice(0, 2000).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '').trim()].slice(0, max).join('') : '');
+// Markdown read as plain text, on one line.
+const plain = (text) => text.replace(/```[\s\S]*?```/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^\s*[-*+]\s+/gm, '· ').replace(/[*_`#>|]+|-{3,}|={3,}/g, ' ').replace(/\s+/g, ' ');
+const SAID_MAX = 420;
+
+function saidIn(rec) {
+  if (rec?.type !== 'assistant' || rec.isSidechain || !Array.isArray(rec.message?.content)) return '';
+  const text = rec.message.content.filter((b) => b?.type === 'text' && typeof b.text === 'string').map((b) => b.text).join('\n');
+  if (!text) return '';
+  const all = clean(plain(text.slice(0, 6000)), SAID_MAX + 1);
+  return all.length > SAID_MAX ? `${all.slice(0, all.lastIndexOf(' ', SAID_MAX - 1)).replace(/[\s,;:·]+$/, '')}…` : all;
+}
 
 function transcriptOf(id, cwd) {
   const direct = path.join(TRANSCRIPTS, cwd.replace(/[^a-zA-Z0-9]/g, '-'), `${id}.jsonl`);
@@ -72,8 +91,9 @@ function transcriptOf(id, cwd) {
   return null;
 }
 
-function scanTitle(file, size) {
+function scanTail(file, size) {
   const fd = fs.openSync(file, 'r');
+  let said = '';
   try {
     for (const span of [256 << 10, 2 << 20, 16 << 20]) {
       const len = Math.min(span, size), buf = Buffer.alloc(len);
@@ -81,32 +101,82 @@ function scanTitle(file, size) {
       const lines = buf.toString('utf8').split('\n');
       const found = {};
       for (let i = lines.length - 1; i >= 0; i--) {
-        if (!lines[i].includes('-title"')) continue;
+        const title = lines[i].includes('-title"'), answer = SUMMARIES && !said && lines[i].startsWith('{"') && lines[i].includes('"type":"assistant"');
+        if (!title && !answer) continue;
         let rec;
         try { rec = JSON.parse(lines[i]); } catch { continue; }
+        if (answer) said = saidIn(rec);
         const value = clean(rec?.[TITLE_FIELDS.get(rec?.type)], 120);
         if (value && !found[rec.type]) found[rec.type] = value;
       }
       const title = found['custom-title'] || found['ai-title'];
-      if (title || len === size) return title || null;
+      if (title || len === size) return { title: title || null, said };
     }
   } finally { fs.closeSync(fd); }
-  return null;
+  return { title: null, said };
 }
 
-function titleOf(id, cwd) {
+// Title and last answer of a transcript, read again only when the file changes.
+function tailOf(id, cwd) {
   const now = Date.now();
-  const c = titles.get(id) ?? { file: null, mtime: 0, checked: 0, title: null };
+  const c = titles.get(id) ?? { file: null, mtime: 0, checked: 0, title: null, said: '' };
   titles.set(id, c);
-  if (now - c.checked < 3000) return c.title;
+  if (now - c.checked < 3000) return c;
   c.checked = now;
   try {
     c.file ??= transcriptOf(id, cwd);
-    if (!c.file) return c.title;
+    if (!c.file) return c;
     const st = fs.statSync(c.file);
-    if (st.mtimeMs !== c.mtime) { c.mtime = st.mtimeMs; c.title = scanTitle(c.file, st.size) || c.title; }
+    if (st.mtimeMs !== c.mtime) { c.mtime = st.mtimeMs; const t = scanTail(c.file, st.size); c.title = t.title || c.title; c.said = t.said || c.said; }
   } catch { c.file = null; }
-  return c.title;
+  return c;
+}
+
+// ---------- Sessions kept by the desktop app ----------
+// Internal to the app and undocumented as well: anything unexpected is skipped, never fatal.
+
+const APP_ID = /^local_[\w-]{1,64}$/, CLI_ID = /^[\w-]{1,64}$/;
+const appFiles = new Map();
+let appCache = { at: 0, list: [] };
+
+function appSession(s) {
+  if (s === null || typeof s !== 'object' || s.isArchived === true || !APP_ID.test(s.sessionId ?? '') || typeof s.cwd !== 'string') return null;
+  const cli = [s.lastAssistantCliSessionId, s.cliSessionId].find((v) => typeof v === 'string' && CLI_ID.test(v));
+  const at = time(s.lastTurnEdgeAt) ?? time(s.lastActivityAt);
+  if (!cli || !at) return null;
+  // The summary the app writes after each turn, if it is about the last answer.
+  const sum = s.postTurnSummary, fresh = sum !== null && typeof sum === 'object' && (s.postTurnSummaryFor === undefined || s.postTurnSummaryFor === s.lastAssistantUuid);
+  const needs = fresh ? clean(sum.needs_action, 300) : '';
+  return {
+    appId: s.sessionId, cli, cwd: s.cwd, title: clean(s.title, 120), at, startedAt: time(s.createdAt) ?? at, seenAt: time(s.lastFocusedAt) ?? 0,
+    blocked: fresh && sum.status_category === 'blocked' && !!needs, summary: SUMMARIES && fresh ? needs || clean(sum.status_detail, 300) : '',
+  };
+}
+
+function readAppSessions() {
+  const now = Date.now();
+  if (now - appCache.at < 2000) return appCache.list;
+  const dirs = (d) => { try { return fs.readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => path.join(d, e.name)); } catch { return []; } };
+  const list = [], here = new Set();
+  for (const dir of dirs(APP_SESSIONS).flatMap(dirs)) {
+    let names;
+    try { names = fs.readdirSync(dir); } catch { continue; }
+    for (const name of names) {
+      if (!/^local_[\w-]{1,64}\.json$/.test(name)) continue;
+      const file = path.join(dir, name);
+      try {
+        const st = fs.statSync(file);
+        if (!st.isFile() || st.size > 8 << 20 || now - st.mtimeMs > APP_DAYS * 864e5) continue;
+        here.add(file);
+        let c = appFiles.get(file);
+        if (c?.mtime !== st.mtimeMs) { c = { mtime: st.mtimeMs, data: null }; appFiles.set(file, c); c.data = appSession(JSON.parse(fs.readFileSync(file, 'utf8'))); }
+        if (c.data && now - c.data.at < APP_DAYS * 864e5) list.push(c.data);
+      } catch { /* skipped */ }
+    }
+  }
+  for (const f of appFiles.keys()) if (!here.has(f)) appFiles.delete(f);
+  appCache = { at: now, list };
+  return list;
 }
 
 // ---------- Sessions ----------
@@ -138,26 +208,48 @@ function readSession(file) {
 
 function readSessions() {
   let files;
-  try { files = fs.readdirSync(SESSIONS).filter((f) => f.endsWith('.json')); } catch { return []; }
-  const raw = [];
-  for (const s of files.map(readSession)) {
-    if (!s || raw.some((o) => o.id === s.sessionId)) continue;
-    const before = previous.get(s.sessionId);
-    // A menu opened by the user is not a request from Claude: the previous state goes on.
-    const menu = s.status === 'waiting' && s.waitingFor === 'dialog open';
-    const state = menu ? before?.state ?? 'idle' : STATES.get(s.status) ?? 'idle';
-    const since = before?.state === state ? before.since : s.at;
-    if (before && before.state !== 'idle' && state === 'idle') (memory.sessions[s.sessionId] ??= {}).done = since;
-    previous.set(s.sessionId, { state, since });
-    const found = titleOf(s.sessionId, s.cwd);
-    const named = s.nameSource !== 'derived' ? clean(s.name, 120) : '';
+  try { files = fs.readdirSync(SESSIONS).filter((f) => f.endsWith('.json')); } catch { files = []; }
+  const app = readAppSessions(), byApp = new Map(app.map((a) => [a.appId, a])), byCli = new Map(app.map((a) => [a.cli, a]));
+  const raw = [], read = new Set();
+  // A session of the desktop app keeps the app's id: the same character comes back when the app restarts it.
+  const add = (id, cli, cwd, s) => {
+    const before = previous.get(id);
+    const state = s.state(before), since = before?.state === state ? before.since : s.at;
+    if (before && before.state !== 'idle' && state === 'idle') (memory.sessions[id] ??= {}).done = since;
+    previous.set(id, { state, since });
+    const tail = tailOf(cli, cwd); read.add(cli);
     raw.push({
-      id: s.sessionId, project: projectOf(s.cwd), title: named || found || '', worked: !!titles.get(s.sessionId).file,
-      app: s.entrypoint === 'claude-desktop' ? 'app' : 'terminal', state, need: state === 'ask' ? needOf(s.waitingFor) : null, since, startedAt: s.startedAt,
+      id, project: projectOf(cwd), title: s.title || tail.title || '', worked: !!tail.file || !!s.meta, app: s.app, state, need: state === 'ask' ? s.need : null, since, startedAt: s.startedAt,
+      unread: !!s.meta && s.meta.seenAt < s.meta.at, seenAt: s.meta?.seenAt ?? 0, link: s.meta?.appId ?? null,
+      summary: s.meta?.summary ?? '', said: SUMMARIES ? tail.said : '',
+    });
+  };
+  for (const s of files.map(readSession)) {
+    if (!s) continue;
+    const meta = APP_ID.test(s.hostSessionId ?? '') ? byApp.get(s.hostSessionId) : byCli.get(s.sessionId);
+    const id = APP_ID.test(s.hostSessionId ?? '') ? s.hostSessionId : meta?.appId ?? s.sessionId;
+    if (raw.some((o) => o.id === id)) continue;
+    const named = s.nameSource !== 'derived' ? clean(s.name, 120) : '';
+    add(id, s.sessionId, s.cwd, {
+      at: s.at, startedAt: s.startedAt, title: named || meta?.title, meta, app: s.entrypoint === 'claude-desktop' || meta ? 'app' : 'terminal',
+      need: meta?.blocked && s.status === 'idle' ? 'question' : needOf(s.waitingFor),
+      state(before) {
+        // A menu opened by the user is not a request from Claude: the previous state goes on.
+        if (s.status === 'waiting' && s.waitingFor === 'dialog open') return before?.state ?? 'idle';
+        const state = STATES.get(s.status) ?? 'idle';
+        // A turn that ended on a question is idle for Claude Code, but the app knows it waits for you.
+        return state === 'idle' && meta?.blocked && meta.at >= s.at - 60e3 ? 'ask' : state;
+      },
     });
   }
+  // Sessions the app stopped: done, waiting for an answer, or resting.
+  for (const a of app) {
+    if (raw.some((o) => o.id === a.appId)) continue;
+    add(a.appId, a.cli, a.cwd, { at: a.at, startedAt: a.startedAt, title: a.title, meta: a, app: 'app', need: 'question', state: () => (a.blocked ? 'ask' : 'idle') });
+  }
   const list = decorate(raw, memory), here = new Set(list.map((s) => s.id));
-  for (const map of [previous, titles]) for (const id of map.keys()) if (!here.has(id)) map.delete(id);
+  for (const id of previous.keys()) if (!here.has(id)) previous.delete(id);
+  for (const id of titles.keys()) if (!read.has(id)) titles.delete(id);
   const today = new Date().toISOString().slice(0, 10), limit = Date.now() - 7 * 864e5;
   for (const s of list) memory.sessions[s.id].last = today;
   for (const [id, m] of Object.entries(memory.sessions)) if (!(Date.parse(m.last) >= limit)) delete memory.sessions[id];
@@ -191,7 +283,8 @@ function markSeen(req, res) {
 }
 
 // Only our own files run in the page, and nothing is loaded from elsewhere.
-const IMPORT_MAP = /<script type="importmap">([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8'))[1];
+// The browser hashes the script after turning CRLF into LF: a Windows checkout must hash the same text.
+const IMPORT_MAP = /<script type="importmap">([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8'))[1].replace(/\r\n?/g, '\n');
 const HEADERS = {
   'content-security-policy': `default-src 'none'; script-src 'self' 'sha256-${crypto.createHash('sha256').update(IMPORT_MAP).digest('base64')}'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
   'cross-origin-resource-policy': 'same-origin', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY',

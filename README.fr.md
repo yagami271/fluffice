@@ -41,7 +41,8 @@ Il n'y a rien à configurer. Mets la page sur un écran libre, en plein écran.
 - **La couleur et le motif désignent le projet, l'accessoire désigne la session.** Une session garde son apparence toute sa vie, et celles d'un même projet s'assoient côte à côte.
 - **Les noms viennent de Claude Code.** Fluffice reprend le titre que Claude Code donne déjà à chaque session, ou le tien si tu l'as renommée.
 - **Seul ce qui t'attend bouge.** Les sessions au travail restent calmes exprès, pour que ton œil aille au bon endroit.
-- **Répondre suffit.** Dès qu'une session reprend le travail, son personnage aussi. Tu peux aussi cliquer sur une session terminée pour l'envoyer se reposer.
+- **Survoler pour lire, cliquer pour répondre.** La bulle montre ce que la session a dit en dernier : le résumé que l'app desktop écrit après chaque tour, et le début de la réponse. Un clic ouvre sa carte : *Répondre dans Claude* ouvre la session dans l'app desktop, et *Vu, au repos* envoie une session terminée se reposer.
+- **Répondre suffit.** Dès qu'une session reprend le travail, son personnage aussi.
 - **La pièce suit ta journée**, de la lumière du matin aux lampes du soir.
 
 ### Avec beaucoup de sessions
@@ -55,7 +56,7 @@ Le son est coupé tant que tu n'as pas cliqué sur *Son coupé*, car les navigat
 ## Vie privée
 
 - Fluffice tourne sur ta machine et n'écoute que `127.0.0.1`. Il n'envoie rien, et la page ne charge rien depuis Internet.
-- Il lit les fichiers de session dans `~/.claude/sessions`, et la fin de chaque transcription pour trouver le titre. Tes messages ne sont jamais affichés ni enregistrés.
+- Il lit les fichiers de session dans `~/.claude/sessions`, les fichiers que l'app desktop garde pour chaque session, et la fin de chaque transcription pour trouver le titre et la dernière réponse de Claude. Ce que tu as écrit n'est jamais lu, et rien n'est enregistré. Avec `FLUFFICE_NO_SUMMARY=1`, aucun mot de tes sessions n'apparaît dans la page.
 - Les sites que tu visites ne peuvent pas le lire. Les autres comptes du même ordinateur peuvent voir tes noms de projets et titres de sessions : évite-le sur une machine partagée.
 - Il retient les apparences, les places et ce que tu as vu dans `~/.fluffice/memory.json`.
 
@@ -75,8 +76,9 @@ Dans la barre d'adresse, `?demo=1` montre des sessions d'exemple, `?lang=en` ou 
 ## Bon à savoir
 
 - Les fichiers de session sont internes à Claude Code et non documentés. Une mise à jour peut les changer, et Fluffice devra alors suivre.
-- Il couvre les sessions du terminal et de l'app desktop de cette machine, pas les sessions cloud.
-- Il est développé et utilisé sur macOS. Linux et Windows devraient marcher, mais n'ont pas été testés.
+- Il couvre les sessions du terminal et de l'app desktop de cette machine, pas les sessions cloud. L'app desktop arrête une session peu après son tour : Fluffice lit alors les fichiers de l'app, et la session reste dans le bureau jusqu'à ce que tu l'archives, ou pendant 7 jours.
+- On ne peut pas répondre à une session du terminal depuis la page : réponds-lui dans son terminal.
+- Il est développé et utilisé sur macOS, et utilisé aussi sous Windows. Linux devrait marcher, mais n'a pas été testé.
 
 ## Contribuer
 

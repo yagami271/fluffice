@@ -49,9 +49,10 @@ export function repairMemory(raw) {
 function moodOf(s, m, now) {
   if (s.state !== 'idle') return s.state;
   const age = now - s.since;
-  const unseen = (m.seen ?? 0) < s.since;
-  // A session that never worked has not finished anything.
-  if (unseen && (m.done === s.since || (s.worked && age < FRESH_MS))) return 'done';
+  // Seen here, or opened in the desktop app since it finished.
+  const unseen = Math.max(m.seen ?? 0, s.seenAt ?? 0) < s.since;
+  // A session that never worked has not finished anything. One the desktop app shows as unread stays done until seen.
+  if (unseen && (s.unread || m.done === s.since || (s.worked && age < FRESH_MS))) return 'done';
   return age < SLEEP_MS ? 'rest' : 'sleep';
 }
 

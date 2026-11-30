@@ -24,10 +24,16 @@ const en = {
   line: () => 'in line',
   slate: () => 'working',
   where: { app: 'desktop app', terminal: 'terminal' },
+  card: { reply: 'Reply in Claude', demoReply: 'Reply (demo)', seen: 'Seen, back to rest', terminal: 'Reply in its terminal', close: 'Close' },
   sound: { off: 'Sound off', on: 'Sound on', blocked: 'Click to hear', elsewhere: 'Sound in another tab' },
   ui: {
     demo: 'Demo', mine: 'My sessions', finish: 'A session finishes', needs: 'A session needs you', reset: 'Back to work, everyone', crowd: 'Fifty sessions',
     hour: 'Time of day', volume: 'Volume', hearDone: 'Hear “done”', hearAsk: 'Hear “needs you”', roster: 'Sessions',
+  },
+  demoWords: {
+    ask: { summary: 'Choose between a one-step and a two-step checkout', said: 'Both versions are ready. One step is faster to fill in, two steps lose fewer carts on mobile. Which one do we keep?' },
+    done: { summary: 'Done, tests pass', said: 'The change is in place and the tests pass. Nothing is committed yet.' },
+    work: { summary: '', said: 'I am updating the cart page, then I will run the tests.' },
   },
   demo: [
     ['shop', 'Cart redesign'], ['shop', 'Pay in three parts'], ['shop', 'Follow-up emails'], ['mobile-app', 'Push notifications'], ['infra', 'Encrypted backups'],
@@ -63,10 +69,16 @@ const fr = {
   line: (n) => (n > 1 ? 'font la queue' : 'fait la queue'),
   slate: () => 'au travail',
   where: { app: 'app desktop', terminal: 'terminal' },
+  card: { reply: 'Répondre dans Claude', demoReply: 'Répondre (démo)', seen: 'Vu, au repos', terminal: 'Réponds dans son terminal', close: 'Fermer' },
   sound: { off: 'Son coupé', on: 'Son activé', blocked: 'Clique pour entendre', elsewhere: 'Son dans un autre onglet' },
   ui: {
     demo: 'Démo', mine: 'Mes sessions', finish: 'Une session termine', needs: 'Une session attend un accord', reset: 'Tout relancer', crowd: 'Cinquante sessions',
     hour: 'Heure', volume: 'Volume', hearDone: 'Écouter « a terminé »', hearAsk: 'Écouter « attend ton accord »', roster: 'Sessions',
+  },
+  demoWords: {
+    ask: { summary: 'Choisir entre un paiement en une ou deux étapes', said: 'Les deux versions sont prêtes. Une étape se remplit plus vite, deux étapes perdent moins de paniers sur mobile. On garde laquelle ?' },
+    done: { summary: 'Terminé, les tests passent', said: 'La modification est en place et les tests passent. Rien n’est commité pour l’instant.' },
+    work: { summary: '', said: 'Je mets à jour la page panier, puis je lance les tests.' },
   },
   demo: [
     ['boutique', 'Refonte du panier'], ['boutique', 'Paiement en trois fois'], ['boutique', 'Emails de relance'], ['app-mobile', 'Notifications push'], ['infra', 'Sauvegardes chiffrées'],
