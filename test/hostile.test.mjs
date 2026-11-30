@@ -21,7 +21,7 @@ const call = (target, headers = {}, method = 'GET', body) => new Promise((resolv
   });
   req.on('error', reject); req.end(body);
 });
-const list = async () => JSON.parse((await call('/events')).text.replace(/^data: /, ''));
+const list = async () => JSON.parse((await call('/events')).text.split('\n')[0].replace(/^data: /, ''));
 const session = (n, o) => fs.writeFileSync(at('claude/sessions', `${n}.json`), typeof o === 'string' ? o : JSON.stringify({ pid: process.pid, sessionId: `s${n}`, cwd: '/x/p', startedAt: 1, status: 'busy', statusUpdatedAt: Date.now(), entrypoint: 'cli', ...o }));
 const title = (id, t) => fs.writeFileSync(at('claude/projects/-x-p', `${id}.jsonl`), `${JSON.stringify({ type: 'ai-title', aiTitle: t })}\n`);
 

@@ -22,7 +22,7 @@ const call = (target, { method = 'GET', headers = {}, body } = {}) => new Promis
   req.on('error', reject); req.end(body);
 });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const list = async () => JSON.parse((await call('/events')).text.replace(/^data: /, ''));
+const list = async () => JSON.parse((await call('/events')).text.split('\n')[0].replace(/^data: /, ''));
 const put = (status, waitingFor) => fs.writeFileSync(path.join(sessions, '1.json'), JSON.stringify({ pid: process.pid, sessionId: 's1', cwd: '/x/p', startedAt: 1, status, waitingFor, statusUpdatedAt: Date.now(), entrypoint: 'cli' }));
 const seen = (headers, id = 's1') => call('/seen', { method: 'POST', headers: { 'content-type': 'application/json', origin: `http://localhost:${PORT}`, ...headers }, body: JSON.stringify({ id }) });
 
@@ -101,4 +101,9 @@ test('a session the desktop app stopped stays visible, with what it said', async
   await wait(1300);
   [s, ...rest] = await list();
   assert.deepEqual([rest.length, s.id, s.mood], [0, 'local_a', 'work']);
+});
+
+test('the stream names the page files, so an open tab can reload after an update', async () => {
+  const { text } = await call('/events');
+  assert.match(text, /^data: .*\nid: [0-9a-f]{16}\n/);
 });

@@ -486,10 +486,14 @@ if (!film) requestAnimationFrame(frame);
 if (params.has('demo')) setDemo(true);
 
 // A display that stays on must come back by itself, and never show stale sessions as if they were live.
-let received = false, silence = null;
+let received = false, silence = null, build = null;
 function connect() {
   const events = new EventSource('/events');
-  events.onmessage = (e) => { clearTimeout(silence); silence = null; lost = false; received = true; live = JSON.parse(e.data); if (!demo) sync(live); };
+  events.onmessage = (e) => {
+    // The server came back with other page files (an update): this tab takes them.
+    if (e.lastEventId) { build ??= e.lastEventId; if (e.lastEventId !== build) { location.reload(); return; } }
+    clearTimeout(silence); silence = null; lost = false; received = true; live = JSON.parse(e.data); if (!demo) sync(live);
+  };
   events.onerror = () => {
     if (!received && !demo) setDemo(true);
     silence ??= setTimeout(() => { lost = true; live = []; if (!demo) { [...actors.values()].forEach(remove); lastZones.clear(); sync(live); } }, 6000);

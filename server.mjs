@@ -285,6 +285,16 @@ function markSeen(req, res) {
 // Only our own files run in the page, and nothing is loaded from elsewhere.
 // The browser hashes the script after turning CRLF into LF: a Windows checkout must hash the same text.
 const IMPORT_MAP = /<script type="importmap">([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8'))[1].replace(/\r\n?/g, '\n');
+// A fingerprint of the page's files: a tab left open reloads itself when an update brings new ones.
+const BUILD = (() => {
+  const h = crypto.createHash('sha256');
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)).forEach((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walk(p); else h.update(path.relative(PUBLIC, p)).update(fs.readFileSync(p));
+  });
+  walk(PUBLIC);
+  return h.digest('hex').slice(0, 16);
+})();
 const HEADERS = {
   'content-security-policy': `default-src 'none'; script-src 'self' 'sha256-${crypto.createHash('sha256').update(IMPORT_MAP).digest('base64')}'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
   'cross-origin-resource-policy': 'same-origin', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY',
@@ -308,7 +318,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/events') {
     if (clients.size >= MAX_CLIENTS) { res.writeHead(503).end(); return; }
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
-    res.write(`data: ${last}\n\n`);
+    res.write(`data: ${last}\nid: ${BUILD}\n\n`);
     clients.add(res);
     req.on('close', () => clients.delete(res));
     return;
