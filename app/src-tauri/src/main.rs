@@ -2,11 +2,29 @@
 // The window is a transparent strip that lets clicks through, except where a plush stands.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod sessions;
+mod watch;
+
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{LogicalPosition, LogicalSize, State,WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{LogicalPosition, LogicalSize, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use watch::{Feed, Msg};
+
+/// The sessions as last sent to the page, for a page that just loaded.
+#[tauri::command]
+fn sessions(feed: State<'_, Feed>) -> String {
+    feed.latest.lock().unwrap().clone()
+}
+
+/// A click on a plush: it goes in the toy chest until its session has something new to say.
+#[tauri::command]
+fn tuck(id: String, feed: State<'_, Feed>) {
+    if id.len() <= 64 {
+        let _ = feed.tx.lock().unwrap().send(Msg::Tuck(id));
+    }
+}
 
 /// Height of the strip in CSS pixels: room for a plush, its sign and a speech bubble.
 const STRIP_HEIGHT: f64 = 240.0;
@@ -71,13 +89,18 @@ fn main() {
     let hitboxes = Arc::new(Hitboxes::default());
     tauri::Builder::default()
         .manage(hitboxes.clone())
-        .invoke_handler(tauri::generate_handler![set_hitboxes, log])
+        .invoke_handler(tauri::generate_handler![set_hitboxes, log, sessions, tuck])
         .setup(move |app| {
+            let paths = sessions::Paths::from_env().ok_or("no home folder")?;
+            app.manage(watch::start(app.handle().clone(), paths));
+
             // No icon in the Dock: Fluffice lives in the menu bar.
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
-            let strip = WebviewWindowBuilder::new(app, "strip", WebviewUrl::App("strip.html".into()))
+            // FLUFFICE_DEBUG=1: the page tells the terminal what it shows.
+            let page = if std::env::var_os("FLUFFICE_DEBUG").is_some() { "strip.html?debug" } else { "strip.html" };
+            let strip = WebviewWindowBuilder::new(app, "strip", WebviewUrl::App(page.into()))
                 .title("Fluffice")
                 .transparent(true)
                 .decorations(false)

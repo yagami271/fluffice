@@ -31,6 +31,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: app/src-tauri
+      - name: Run the tests
+        working-directory: app/src-tauri
+        run: cargo test
       - name: Build the installers
         working-directory: app/src-tauri
         run: npx --yes @tauri-apps/cli@2 build
