@@ -43,7 +43,7 @@ Il n'y a rien à configurer. Mets la page sur un écran libre, en plein écran.
 
 L'app n'est pas encore signée, donc le premier lancement demande une étape de plus :
 
-- **macOS** : ouvre le `.dmg` et glisse Fluffice dans Applications. Ensuite, Ctrl-clic sur Fluffice, choisis *Ouvrir*, et confirme.
+- **macOS** : ouvre le `.dmg`, glisse Fluffice dans Applications, puis ouvre-la. macOS dit qu'il ne peut pas la vérifier : clique sur *Terminé*. Ouvre ensuite *Réglages Système*, va dans *Confidentialité et sécurité*, clique sur *Ouvrir quand même* à côté de Fluffice, et confirme. Il ne faut le faire qu'une fois.
 - **Windows** : lance l'installeur. Si SmartScreen l'arrête, clique sur *Informations complémentaires*, puis *Exécuter quand même*.
 
 Fluffice vit ensuite dans la barre des menus, ou dans la zone de notification sous Windows. C'est là qu'on la quitte.
