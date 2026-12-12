@@ -8,6 +8,7 @@ mod watch;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::menu::{Menu, MenuItem};
+use tauri::Emitter;
 use tauri::tray::TrayIconBuilder;
 use tauri::{LogicalPosition, LogicalSize, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use watch::{Feed, Msg};
@@ -18,11 +19,19 @@ fn sessions(feed: State<'_, Feed>) -> String {
     feed.latest.lock().unwrap().clone()
 }
 
-/// A click on a plush: it goes in the toy chest until its session has something new to say.
+/// A click on a plush: it goes in the basket until its session has something new to say.
 #[tauri::command]
 fn tuck(id: String, feed: State<'_, Feed>) {
     if id.len() <= 64 {
         let _ = feed.tx.lock().unwrap().send(Msg::Tuck(id));
+    }
+}
+
+/// A click on a head in the basket: that plush comes back out.
+#[tauri::command]
+fn untuck(id: String, feed: State<'_, Feed>) {
+    if id.len() <= 64 {
+        let _ = feed.tx.lock().unwrap().send(Msg::Untuck(id));
     }
 }
 
@@ -76,6 +85,8 @@ fn follow_cursor(win: WebviewWindow, hitboxes: Arc<Hitboxes>) {
             let over = hitboxes.0.lock().unwrap().iter().any(|b| x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3]);
             if over != catching && win.set_ignore_cursor_events(!over).is_ok() {
                 catching = over;
+                // The page cannot see the cursor leave: tell it, so an open basket can close.
+                let _ = win.emit("hover", over);
             }
         }
     });
@@ -89,7 +100,7 @@ fn main() {
     let hitboxes = Arc::new(Hitboxes::default());
     tauri::Builder::default()
         .manage(hitboxes.clone())
-        .invoke_handler(tauri::generate_handler![set_hitboxes, log, sessions, tuck])
+        .invoke_handler(tauri::generate_handler![set_hitboxes, log, sessions, tuck, untuck])
         .setup(move |app| {
             let paths = sessions::Paths::from_env().ok_or("no home folder")?;
             app.manage(watch::start(app.handle().clone(), paths));

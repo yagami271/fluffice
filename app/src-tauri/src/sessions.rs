@@ -249,9 +249,12 @@ pub struct SessionMemory {
     pub seen: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub done: Option<f64>,
-    /// Put in the toy chest while its session was in the state that started at this time.
+    /// Put in the basket while its session was in the state that started at this time.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tucked: Option<f64>,
+    /// Taken out of the basket while its session was in the state that started at this time.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub out: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last: Option<f64>,
 }
@@ -276,6 +279,7 @@ impl Memory {
                     seen: when(m.get("seen")),
                     done: when(m.get("done")),
                     tucked: when(m.get("tucked")),
+                    out: when(m.get("out")),
                     last: when(m.get("last")),
                 };
                 memory.sessions.insert(id.clone(), kept);
@@ -316,6 +320,8 @@ pub struct Plush {
     pub acc: u32,
     /// You put it away, and nothing new happened since.
     pub tucked: bool,
+    /// You took it out of the basket, and nothing new happened since.
+    pub out: bool,
 }
 
 struct Raw {
@@ -386,6 +392,7 @@ fn decorate(mut list: Vec<Raw>, memory: &mut Memory, now: f64) -> Vec<Plush> {
                 look: memory.projects[&s.project],
                 acc: m.acc.unwrap_or(0),
                 tucked: mood != "ask" && m.tucked == Some(s.since),
+                out: m.out == Some(s.since),
                 mood,
                 need: s.need,
                 since: s.since,
@@ -480,9 +487,19 @@ impl Reader {
         let Some((state, since)) = self.previous.get(id).copied() else { return false };
         let m = self.memory.sessions.entry(id.to_owned()).or_default();
         m.seen = Some(now);
+        m.out = None;
         if state != State::Ask {
             m.tucked = Some(since);
         }
+        true
+    }
+
+    /// A click on a head in the basket: the plush comes out until its session moves on, or you put it back.
+    pub fn untuck(&mut self, id: &str) -> bool {
+        let Some((_, since)) = self.previous.get(id).copied() else { return false };
+        let m = self.memory.sessions.entry(id.to_owned()).or_default();
+        m.tucked = None;
+        m.out = Some(since);
         true
     }
 

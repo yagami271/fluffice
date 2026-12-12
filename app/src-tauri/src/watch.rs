@@ -16,6 +16,7 @@ const SETTLE_AT_MOST: Duration = Duration::from_millis(600);
 pub enum Msg {
     Changed,
     Tuck(String),
+    Untuck(String),
 }
 
 /// Shared with the commands: the last list sent, and a way to reach the reader.
@@ -65,8 +66,10 @@ pub fn start(app: AppHandle, paths: Paths) -> Feed {
 }
 
 fn apply(reader: &mut Reader, msg: Msg) {
-    if let Msg::Tuck(id) = msg {
-        reader.tuck(&id, now_ms());
+    match msg {
+        Msg::Tuck(id) => _ = reader.tuck(&id, now_ms()),
+        Msg::Untuck(id) => _ = reader.untuck(&id),
+        Msg::Changed => {}
     }
 }
 
