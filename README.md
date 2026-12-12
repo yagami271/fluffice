@@ -8,7 +8,16 @@
 
 When several Claude Code sessions run at once, it is easy to lose track of which one has finished and which one is stuck. Fluffice turns each session into a little colleague. The ones that work stay quietly at their desk. The ones that need you walk up to the front and hold a sign.
 
+## Two ways to use it
+
+- **In a browser tab**: the whole office, on a spare screen. This is the video above.
+- **As an app**, in preview: a few plushes stand on the edge of your screen, above the Dock or the taskbar, and the others wait in a basket.
+
+![The app: a plush holds its sign above the Dock, three others peek out of the basket](docs/strip.png)
+
 ## Install
+
+### In a browser tab
 
 You need [Claude Code](https://code.claude.com) and Node.js 20 or later.
 
@@ -27,6 +36,25 @@ claude plugin marketplace add yagami271/fluffice && claude plugin install fluffi
 The office then starts with your next Claude Code session, and opens in your browser the first time. After that, type `/fluffice:open` to see it and `/fluffice:stop` to close it. To update, run `claude plugin update fluffice@fluffice`.
 
 There is nothing to configure. Put the page on a spare screen and make it full screen.
+
+### As an app (preview)
+
+[Download the app](https://github.com/yagami271/fluffice/releases) for macOS (Apple Silicon) or Windows. It needs nothing else: no Node.js, no plugin.
+
+The app is not signed yet, so the first launch takes one more step:
+
+- **macOS**: open the `.dmg` and drag Fluffice into Applications. Then Control-click Fluffice, choose *Open*, and confirm.
+- **Windows**: run the installer. If SmartScreen stops it, click *More info*, then *Run anyway*.
+
+Fluffice then lives in the menu bar, or in the notification area on Windows. Quit it from there.
+
+- At most five plushes stand out: those that need you, then those that are done, then those at work. The others wait in the basket, and its label counts the ones you cannot see.
+- A plush that needs you waves and says hello. One that is done holds a sign. One at work types on a laptop that shows its project.
+- **Click a plush to go to its session.** Its Terminal or iTerm tab comes to the front, or else the app it runs in (PhpStorm, VS Code, the Claude app). The plush then waits in the basket until its session has something new to say. The first click asks for permission to control Terminal or iTerm.
+- Click the basket to see who is inside, with their names, and click one to go to its session.
+- Everywhere else, your clicks go through to the window below.
+
+It is a preview: going to a session works on macOS only for now, and the Windows version has not been tried on a real PC yet.
 
 ## What you see
 
@@ -58,6 +86,7 @@ Sound is off until you click *Sound off*, because browsers require a click. Each
 - It reads the session files in `~/.claude/sessions`, and the end of each transcript to find the title. Your messages are never shown or stored.
 - Websites you visit cannot read it. Other accounts of the same computer can see your project names and session titles, so avoid it on a shared machine.
 - It remembers looks, desks and what you have seen in `~/.fluffice/memory.json`.
+- The app works the same way. It makes no network request, and remembers its own choices in `~/.fluffice/strip.json`.
 
 ## Options
 
@@ -97,6 +126,8 @@ npm test
 | `public/js/room.js`, `creature.js` | The room and its inhabitants |
 | `public/js/sound.js` | Sounds |
 | `public/js/i18n.js` | English and French. New languages are welcome |
+| `public/js/strip.js` | The app's strip: the row of plushes and the basket |
+| `app/src-tauri/` | The app, in Rust with [Tauri](https://tauri.app): reads the sessions, places the strip, opens a session. `cargo test` runs its tests |
 
 ## License
 

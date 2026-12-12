@@ -8,7 +8,16 @@
 
 Avec plusieurs sessions Claude Code en même temps, on ne sait plus laquelle a fini et laquelle est bloquée. Fluffice fait de chaque session un petit collègue. Ceux qui travaillent restent tranquilles à leur bureau. Ceux qui ont besoin de toi viennent devant, avec une pancarte.
 
+## Deux façons de l'utiliser
+
+- **Dans un onglet du navigateur** : tout le bureau, sur un écran libre. C'est la vidéo ci-dessus.
+- **En app**, en avant-première : quelques peluches se tiennent au bord de ton écran, au-dessus du Dock ou de la barre des tâches, et les autres attendent dans un panier.
+
+![L'app : une peluche tient sa pancarte au-dessus du Dock, trois autres dépassent du panier](docs/strip.png)
+
 ## Installer
+
+### Dans un onglet du navigateur
 
 Il te faut [Claude Code](https://code.claude.com) et Node.js 20 ou plus récent.
 
@@ -27,6 +36,25 @@ claude plugin marketplace add yagami271/fluffice && claude plugin install fluffi
 Le bureau démarre alors avec ta prochaine session Claude Code, et s'ouvre dans ton navigateur la première fois. Ensuite, tape `/fluffice:open` pour le voir et `/fluffice:stop` pour le fermer. Pour mettre à jour : `claude plugin update fluffice@fluffice`.
 
 Il n'y a rien à configurer. Mets la page sur un écran libre, en plein écran.
+
+### En app (avant-première)
+
+[Télécharger l'app](https://github.com/yagami271/fluffice/releases) pour macOS (Apple Silicon) ou Windows. Elle n'a besoin de rien d'autre : ni Node.js, ni plugin.
+
+L'app n'est pas encore signée, donc le premier lancement demande une étape de plus :
+
+- **macOS** : ouvre le `.dmg` et glisse Fluffice dans Applications. Ensuite, Ctrl-clic sur Fluffice, choisis *Ouvrir*, et confirme.
+- **Windows** : lance l'installeur. Si SmartScreen l'arrête, clique sur *Informations complémentaires*, puis *Exécuter quand même*.
+
+Fluffice vit ensuite dans la barre des menus, ou dans la zone de notification sous Windows. C'est là qu'on la quitte.
+
+- Au plus cinq peluches restent dehors : celles qui ont besoin de toi, puis celles qui ont fini, puis celles qui travaillent. Les autres attendent dans le panier, et son étiquette compte celles que tu ne vois pas.
+- Une peluche qui a besoin de toi fait coucou. Celle qui a fini tient une pancarte. Celle qui travaille tape sur un ordi portable qui affiche son projet.
+- **Clique sur une peluche pour aller à sa session.** Son onglet de Terminal ou d'iTerm passe devant, sinon l'app où elle tourne (PhpStorm, VS Code, l'app Claude). La peluche attend ensuite dans le panier que sa session ait du nouveau. Le premier clic demande l'autorisation de contrôler Terminal ou iTerm.
+- Clique sur le panier pour voir qui est dedans, avec leurs noms, puis sur l'une d'elles pour aller à sa session.
+- Partout ailleurs, tes clics passent à la fenêtre en dessous.
+
+C'est une avant-première : aller à une session ne marche que sur macOS pour l'instant, et la version Windows n'a pas encore été essayée sur un vrai PC.
 
 ## Ce que tu vois
 
@@ -58,6 +86,7 @@ Le son est coupé tant que tu n'as pas cliqué sur *Son coupé*, car les navigat
 - Il lit les fichiers de session dans `~/.claude/sessions`, et la fin de chaque transcription pour trouver le titre. Tes messages ne sont jamais affichés ni enregistrés.
 - Les sites que tu visites ne peuvent pas le lire. Les autres comptes du même ordinateur peuvent voir tes noms de projets et titres de sessions : évite-le sur une machine partagée.
 - Il retient les apparences, les places et ce que tu as vu dans `~/.fluffice/memory.json`.
+- L'app fonctionne de la même façon. Elle ne fait aucune requête réseau, et retient ses propres choix dans `~/.fluffice/strip.json`.
 
 ## Options
 
@@ -97,6 +126,8 @@ npm test
 | `public/js/room.js`, `creature.js` | La pièce et ses habitants |
 | `public/js/sound.js` | Les sons |
 | `public/js/i18n.js` | Anglais et français. Les autres langues sont bienvenues |
+| `public/js/strip.js` | La bande de l'app : la rangée de peluches et le panier |
+| `app/src-tauri/` | L'app, en Rust avec [Tauri](https://tauri.app) : lit les sessions, place la bande, ouvre une session. `cargo test` lance ses tests |
 
 ## Licence
 
