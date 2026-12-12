@@ -1,0 +1,19 @@
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("vendor/font/bricolage-grotesque.woff2") format("woff2");
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  font-display: block;
+}
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent; user-select: none; -webkit-user-select: none; }
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+body.over { cursor: pointer; }
+.bubble {
+  position: fixed; left: 0; top: 0; padding: 7px 13px 8px; border-radius: 15px;
+  background: #fff8ec; color: #2a1f2b; font: 700 15px/1.1 "Bricolage Grotesque", "Avenir Next", sans-serif; white-space: nowrap;
+  box-shadow: 0 2px 8px rgb(30 20 30 / .22); pointer-events: none;
+  opacity: 0; transform: translate(-50%, -100%) scale(.6); transform-origin: 50% 120%; transition: opacity .2s, transform .25s cubic-bezier(.3, 1.6, .5, 1);
+}
+.bubble::after { content: ""; position: absolute; left: 50%; bottom: -6px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: #fff8ec; }
+.bubble.on { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+@media (prefers-reduced-motion: reduce) { .bubble { transition: opacity .2s; transform: translate(-50%, -100%); } }
