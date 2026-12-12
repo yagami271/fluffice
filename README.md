@@ -43,7 +43,7 @@ There is nothing to configure. Put the page on a spare screen and make it full s
 
 The app is not signed yet, so the first launch takes one more step:
 
-- **macOS**: open the `.dmg` and drag Fluffice into Applications. Then Control-click Fluffice, choose *Open*, and confirm.
+- **macOS**: open the `.dmg` and drag Fluffice into Applications, then open it. macOS says it cannot check it: click *Done*. Then open *System Settings*, go to *Privacy & Security*, click *Open Anyway* next to Fluffice, and confirm. This is needed only once.
 - **Windows**: run the installer. If SmartScreen stops it, click *More info*, then *Run anyway*.
 
 Fluffice then lives in the menu bar, or in the notification area on Windows. Quit it from there.
