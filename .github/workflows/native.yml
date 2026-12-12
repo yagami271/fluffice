@@ -40,7 +40,10 @@ jobs:
       # Without a seal over the whole app, a downloaded copy is "damaged" for macOS, and cannot be opened at all.
       - name: Check that the Mac app is sealed
         if: matrix.name == 'macos'
-        run: codesign --verify --deep --strict --verbose=2 app/src-tauri/target/release/bundle/macos/Fluffice.app
+        run: |
+          app=app/src-tauri/target/release/bundle/macos/Fluffice.app
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -d --entitlements - "$app" 2>/dev/null | grep -q com.apple.security.automation.apple-events
       - uses: actions/upload-artifact@v4
         with:
           name: fluffice-${{ matrix.name }}
