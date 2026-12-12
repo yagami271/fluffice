@@ -2,6 +2,7 @@
 // The window is a transparent strip that lets clicks through, except where a plush stands.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod open;
 mod sessions;
 mod watch;
 
@@ -19,19 +20,14 @@ fn sessions(feed: State<'_, Feed>) -> String {
     feed.latest.lock().unwrap().clone()
 }
 
-/// A click on a plush: it goes in the basket until its session has something new to say.
+/// A click on a plush: its session comes to the front, and the plush goes in the basket
+/// until its session has something new to say.
 #[tauri::command]
-fn tuck(id: String, feed: State<'_, Feed>) {
+fn open_session(id: String, feed: State<'_, Feed>) {
     if id.len() <= 64 {
-        let _ = feed.tx.lock().unwrap().send(Msg::Tuck(id));
-    }
-}
-
-/// A click on a head in the basket: that plush comes back out.
-#[tauri::command]
-fn untuck(id: String, feed: State<'_, Feed>) {
-    if id.len() <= 64 {
-        let _ = feed.tx.lock().unwrap().send(Msg::Untuck(id));
+        let tx = feed.tx.lock().unwrap();
+        let _ = tx.send(Msg::Open(id.clone()));
+        let _ = tx.send(Msg::Tuck(id));
     }
 }
 
@@ -100,7 +96,7 @@ fn main() {
     let hitboxes = Arc::new(Hitboxes::default());
     tauri::Builder::default()
         .manage(hitboxes.clone())
-        .invoke_handler(tauri::generate_handler![set_hitboxes, log, sessions, tuck, untuck])
+        .invoke_handler(tauri::generate_handler![set_hitboxes, log, sessions, open_session])
         .setup(move |app| {
             let paths = sessions::Paths::from_env().ok_or("no home folder")?;
             app.manage(watch::start(app.handle().clone(), paths));

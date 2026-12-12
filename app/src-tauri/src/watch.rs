@@ -16,7 +16,7 @@ const SETTLE_AT_MOST: Duration = Duration::from_millis(600);
 pub enum Msg {
     Changed,
     Tuck(String),
-    Untuck(String),
+    Open(String),
 }
 
 /// Shared with the commands: the last list sent, and a way to reach the reader.
@@ -68,7 +68,11 @@ pub fn start(app: AppHandle, paths: Paths) -> Feed {
 fn apply(reader: &mut Reader, msg: Msg) {
     match msg {
         Msg::Tuck(id) => _ = reader.tuck(&id, now_ms()),
-        Msg::Untuck(id) => _ = reader.untuck(&id),
+        Msg::Open(id) => {
+            if let Some(pid) = reader.pid_of(&id) {
+                std::thread::spawn(move || crate::open::session(pid));
+            }
+        }
         Msg::Changed => {}
     }
 }

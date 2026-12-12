@@ -133,6 +133,7 @@ pub enum State {
 
 struct SessionFile {
     id: String,
+    pid: u64,
     cwd: String,
     status: Option<String>,
     waiting_for: Option<String>,
@@ -164,6 +165,7 @@ fn read_session(path: &Path) -> Option<SessionFile> {
     let started_at = time(o.get("startedAt")).or_else(|| meta.modified().ok().and_then(ms)).unwrap_or(0.0);
     Some(SessionFile {
         id: id.to_owned(),
+        pid,
         cwd: cwd.to_owned(),
         status: text("status"),
         waiting_for: text("waitingFor"),
@@ -252,9 +254,6 @@ pub struct SessionMemory {
     /// Put in the basket while its session was in the state that started at this time.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tucked: Option<f64>,
-    /// Taken out of the basket while its session was in the state that started at this time.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub out: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last: Option<f64>,
 }
@@ -279,7 +278,6 @@ impl Memory {
                     seen: when(m.get("seen")),
                     done: when(m.get("done")),
                     tucked: when(m.get("tucked")),
-                    out: when(m.get("out")),
                     last: when(m.get("last")),
                 };
                 memory.sessions.insert(id.clone(), kept);
@@ -318,10 +316,8 @@ pub struct Plush {
     pub since: f64,
     pub look: u32,
     pub acc: u32,
-    /// You put it away, and nothing new happened since.
+    /// You opened it from its plush, and nothing new happened since: it waits in the basket.
     pub tucked: bool,
-    /// You took it out of the basket, and nothing new happened since.
-    pub out: bool,
 }
 
 struct Raw {
@@ -391,8 +387,7 @@ fn decorate(mut list: Vec<Raw>, memory: &mut Memory, now: f64) -> Vec<Plush> {
             Plush {
                 look: memory.projects[&s.project],
                 acc: m.acc.unwrap_or(0),
-                tucked: mood != "ask" && m.tucked == Some(s.since),
-                out: m.out == Some(s.since),
+                tucked: m.tucked == Some(s.since),
                 mood,
                 need: s.need,
                 since: s.since,
@@ -413,12 +408,13 @@ pub struct Reader {
     saved: String,
     previous: HashMap<String, (State, f64)>,
     titles: HashMap<String, TitleCache>,
+    pids: HashMap<String, u64>,
 }
 
 impl Reader {
     pub fn new(paths: Paths) -> Self {
         let memory = Memory::load(&paths);
-        Self { saved: serde_json::to_string(&memory).unwrap_or_default(), paths, memory, previous: HashMap::new(), titles: HashMap::new() }
+        Self { saved: serde_json::to_string(&memory).unwrap_or_default(), paths, memory, previous: HashMap::new(), titles: HashMap::new(), pids: HashMap::new() }
     }
 
     pub fn sessions_dir(&self) -> &Path {
@@ -432,10 +428,12 @@ impl Reader {
         };
         names.sort();
         let mut raw: Vec<Raw> = Vec::new();
+        self.pids.clear();
         for s in names.iter().filter_map(|p| read_session(p)) {
             if raw.iter().any(|o| o.id == s.id) {
                 continue;
             }
+            self.pids.insert(s.id.clone(), s.pid);
             let before = self.previous.get(&s.id).copied();
             // A menu opened by the user is not a request from Claude: the previous state goes on.
             let menu = s.status.as_deref() == Some("waiting") && s.waiting_for.as_deref() == Some("dialog open");
@@ -482,25 +480,18 @@ impl Reader {
         list
     }
 
-    /// You clicked it: it goes in the toy chest until its session has something new to say.
+    /// You opened it from its plush: it goes in the basket until its session has something new to say.
     pub fn tuck(&mut self, id: &str, now: f64) -> bool {
-        let Some((state, since)) = self.previous.get(id).copied() else { return false };
+        let Some((_, since)) = self.previous.get(id).copied() else { return false };
         let m = self.memory.sessions.entry(id.to_owned()).or_default();
         m.seen = Some(now);
-        m.out = None;
-        if state != State::Ask {
-            m.tucked = Some(since);
-        }
+        m.tucked = Some(since);
         true
     }
 
-    /// A click on a head in the basket: the plush comes out until its session moves on, or you put it back.
-    pub fn untuck(&mut self, id: &str) -> bool {
-        let Some((_, since)) = self.previous.get(id).copied() else { return false };
-        let m = self.memory.sessions.entry(id.to_owned()).or_default();
-        m.tucked = None;
-        m.out = Some(since);
-        true
+    /// The process of a session that was there at the last reading.
+    pub fn pid_of(&self, id: &str) -> Option<u64> {
+        self.pids.get(id).copied()
     }
 
     fn title_of(&mut self, id: &str, cwd: &str, now: f64) -> Option<String> {

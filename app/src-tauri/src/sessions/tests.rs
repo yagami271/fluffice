@@ -148,28 +148,6 @@ fn a_session_works_finishes_and_rests_once_put_away() {
 }
 
 #[test]
-fn a_plush_taken_out_of_the_basket_stays_out_until_its_session_moves_on() {
-    let env = Env::new();
-    let mut r = env.reader();
-    env.session(1, json!({ "status": "idle", "statusUpdatedAt": 1000 }));
-    let rest = by_id(&r.read(2000.0), "s1");
-    assert_eq!((rest.mood, rest.out), ("rest", false));
-    assert!(r.untuck("s1"));
-    let out = by_id(&r.read(3000.0), "s1");
-    assert_eq!((out.out, out.tucked), (true, false));
-    // Put back: in the basket again.
-    r.tuck("s1", 4000.0);
-    let back = by_id(&r.read(5000.0), "s1");
-    assert_eq!((back.out, back.tucked), (false, true));
-    // Out again, then something new: the usual rules apply.
-    r.untuck("s1");
-    env.session(1, json!({ "status": "busy", "statusUpdatedAt": 6000 }));
-    let moved = by_id(&r.read(7000.0), "s1");
-    assert_eq!((moved.mood, moved.out), ("work", false));
-    assert!(!r.untuck("nobody"));
-}
-
-#[test]
 fn finished_sessions_fall_asleep_after_a_while() {
     let env = Env::new();
     let mut r = env.reader();
@@ -195,9 +173,24 @@ fn the_reason_for_waiting_is_told_apart_and_an_open_menu_is_ignored() {
     assert_eq!((ask.mood, ask.need), ("ask", Some("approval")));
     env.session(1, json!({ "status": "waiting", "waitingFor": "input needed", "statusUpdatedAt": 7000 }));
     assert_eq!(by_id(&r.read(8000.0), "s1").need, Some("question"));
-    // A plush that needs you cannot be put away.
+    // Opened from its plush: it waits in the basket until you answer.
     r.tuck("s1", 9000.0);
-    assert!(!by_id(&r.read(10000.0), "s1").tucked);
+    assert!(by_id(&r.read(10000.0), "s1").tucked);
+    env.session(1, json!({ "status": "busy", "statusUpdatedAt": 11000 }));
+    assert!(!by_id(&r.read(12000.0), "s1").tucked);
+}
+
+#[test]
+fn a_session_is_found_by_its_process() {
+    let env = Env::new();
+    let mut r = env.reader();
+    env.session(1, json!({}));
+    r.read(2000.0);
+    assert_eq!(r.pid_of("s1"), Some(std::process::id() as u64));
+    assert_eq!(r.pid_of("s2"), None);
+    fs::remove_file(env.at("claude/sessions/1.json")).unwrap();
+    r.read(3000.0);
+    assert_eq!(r.pid_of("s1"), None);
 }
 
 #[test]
@@ -240,11 +233,11 @@ fn looks_survive_a_restart_and_come_from_the_browser_version_the_first_time() {
 #[test]
 fn a_damaged_memory_is_repaired() {
     for raw in [json!(null), json!([]), json!(5), json!("x"), json!({ "projects": null, "sessions": null }),
-        json!({ "projects": { "p": "x", "q": 99, "r": -1 }, "sessions": { "s": 5, "../t": {}, "t": { "acc": "z", "seen": "x", "tucked": -4, "out": "x" } } })]
+        json!({ "projects": { "p": "x", "q": 99, "r": -1 }, "sessions": { "s": 5, "../t": {}, "t": { "acc": "z", "seen": "x", "tucked": -4 } } })]
     {
         let memory = Memory::repair(&raw);
         assert!(memory.projects.is_empty());
-        assert!(memory.sessions.values().all(|m| m.acc.is_none() && m.seen.is_none() && m.tucked.is_none() && m.out.is_none()));
+        assert!(memory.sessions.values().all(|m| m.acc.is_none() && m.seen.is_none() && m.tucked.is_none()));
         assert!(!memory.sessions.contains_key("../t"));
     }
     let env = Env::new();

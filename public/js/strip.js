@@ -1,6 +1,8 @@
 // The native strip: plushes on the edge of the Dock or the taskbar, and a felt basket in the corner.
-// Out: those with something to tell you, at most five. In the basket: the others, and those you put away with a click.
-// A click on the basket lifts everyone out of it, with their names: a click on one brings it back out.
+// Out: those with something to tell you, at most five. In the basket: the others.
+// A click on a plush brings its session to the front (its Terminal or iTerm tab, or its app) and puts the plush
+// in the basket until its session has something new to say. A click on the basket lifts everyone out of it,
+// with their names: a click on one opens its session too.
 // Nothing is drawn while nothing moves.
 import * as THREE from 'three';
 import { ago, buildCreature, colorOf, patternOf } from './creature.js';
@@ -297,10 +299,7 @@ function place(s, zone, to, delay = 0) {
 
 function arrange() {
   const list = [...sessions.values()];
-  // Those that need you first, then those you took out of the basket.
-  const first = (s) => (s.mood === 'ask' ? 0 : s.out ? 1 : 2);
-  const out = list.filter((s) => s.mood === 'ask' || s.out || (!s.tucked && (s.mood === 'done' || s.mood === 'work')))
-    .sort((a, b) => first(a) - first(b) || order(a, b)).slice(0, roomFor());
+  const out = list.filter((s) => !s.tucked && (s.mood === 'ask' || s.mood === 'done' || s.mood === 'work')).sort(order).slice(0, roomFor());
   const outside = new Set(out.map((s) => s.id));
   const inside = list.filter((s) => !outside.has(s.id)).sort((a, b) => RANK[a.mood] - RANK[b.mood] || b.since - a.since);
   inBasket = inside.length;
@@ -386,18 +385,11 @@ function lift(open) {
   kick();
 }
 
-function tuck(a) {
-  // A plush that needs you stays out: it waves again.
-  if (a.s.mood === 'ask') { a.moodAt = performance.now(); cheer(a); kick(); return; }
-  sessions.set(a.id, { ...a.s, tucked: true, out: false, mood: a.s.mood === 'done' ? 'rest' : a.s.mood });
-  if (!demo) invoke('tuck', { id: a.id }).catch(report);
-  arrange();
-  kick();
-}
-
-function untuck(a) {
-  sessions.set(a.id, { ...a.s, tucked: false, out: true });
-  if (!demo) invoke('untuck', { id: a.id }).catch(report);
+// Its session comes to the front; the plush goes in the basket.
+function open(a) {
+  sessions.set(a.id, { ...a.s, tucked: true, mood: a.s.mood === 'done' ? 'rest' : a.s.mood });
+  if (!demo) invoke('open_session', { id: a.id }).catch(report);
+  if (fanOpen) lift(false);
   arrange();
   kick();
 }
@@ -406,8 +398,7 @@ addEventListener('pointermove', (e) => document.body.classList.toggle('over', !!
 addEventListener('pointerleave', () => document.body.classList.remove('over'));
 addEventListener('click', (e) => {
   const a = hit(e);
-  if (a?.zone === 'fan') return untuck(a);
-  if (a) return tuck(a);
+  if (a) return open(a);
   if (within(e, basketRect)) return lift(!fanOpen);
   if (!within(e, panelRect)) lift(false);
 });
@@ -520,7 +511,7 @@ const SAMPLES = [
   { id: 'd9', look: 16, acc: 7, mood: 'rest', project: 'notes', title: fr ? 'Idées' : 'Ideas', since: minutes(55) },
   { id: 'd10', look: 11, acc: 8, mood: 'sleep', project: 'cli', title: fr ? 'Options' : 'Flags', since: minutes(200) },
   { id: 'd11', look: 23, acc: 0, mood: 'rest', project: 'data', title: 'Export', since: minutes(70) },
-].map((s) => ({ app: 'terminal', tucked: false, out: false, ...s }));
+].map((s) => ({ app: 'terminal', tucked: false, ...s }));
 
 await document.fonts.load('800 40px "Bricolage Grotesque"').catch(() => {});
 addEventListener('resize', () => { resize(); arrange(); kick(); });
@@ -529,7 +520,7 @@ if (demo) {
   // For checking from the console: who is where, and the clicks.
   window.strip = {
     zones: () => [...actors.values()].map((a) => ({ id: a.id, mood: a.s.mood, zone: a.zone, x: +a.to.x.toFixed(2) })),
-    tap: (id) => { const a = actors.get(id); if (a) (a.zone === 'fan' ? untuck : tuck)(a); },
+    tap: (id) => { const a = actors.get(id); if (a) open(a); },
     lift,
     label: () => ({ panel: panel.className, names: [...names.querySelectorAll('.name.on')].map((n) => n.textContent) }),
   };
