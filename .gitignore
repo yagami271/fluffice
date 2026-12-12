@@ -2,3 +2,5 @@ node_modules/
 .DS_Store
 .claude/
 *.tgz
+app/src-tauri/target/
+app/src-tauri/gen/
