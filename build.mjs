@@ -4,7 +4,7 @@ import fs from 'node:fs';
 
 const REPO = 'https://github.com/yagami271/fluffice';
 const SITE = 'https://yagami271.github.io/fluffice/';
-const DMG = `${REPO}/releases/download/app-v0.2.0/Fluffice_0.2.0_aarch64.dmg`;
+const DMG = `${REPO}/releases/download/app-v0.3.0/Fluffice_0.3.0_aarch64.dmg`;
 
 const texts = {
   en: {
@@ -13,7 +13,7 @@ const texts = {
     about: 'A little plush on the edge of your Dock for each Claude Code session. It types, it is done, or it needs you. Free and open source, for macOS.',
     h1: 'Your Claude Code sessions wave at you',
     lead: 'Fluffice puts a plush on the edge of your Dock for each session. It is typing, it is done, or it needs you: you can tell at a glance, without switching windows.',
-    get: 'Download for macOS', fits: 'Apple silicon, 2.5 MB<br>Free, version 0.2.0',
+    get: 'Download for macOS', fits: 'Apple silicon, 2.5 MB<br>Free, version 0.3.0',
     scene: 'Live demo: plushes standing on the Dock, and a basket for the others', hint: 'These are the real ones. Click a plush, or the basket.',
     poses: 'Three poses to know',
     work: ['It types on its laptop', 'The session is working. It stays quiet and lets you get on with your day.', 'A plush types on a small laptop that shows its project'],
@@ -35,7 +35,7 @@ const texts = {
     about: 'Une petite peluche au bord de ton Dock pour chaque session Claude Code. Elle travaille, elle a fini, ou elle a besoin de toi. Gratuit et open source, pour macOS.',
     h1: 'Tes sessions Claude Code te font signe',
     lead: 'Fluffice pose une peluche au bord de ton Dock pour chaque session. Elle travaille, elle a fini, ou elle a besoin de toi : tu le vois d’un coup d’œil, sans changer de fenêtre.',
-    get: 'Télécharger pour macOS', fits: 'Puce Apple, 2,5 Mo<br>Gratuit, version 0.2.0',
+    get: 'Télécharger pour macOS', fits: 'Puce Apple, 2,5 Mo<br>Gratuit, version 0.3.0',
     scene: 'Démo en direct : des peluches debout sur le Dock, et un panier pour les autres', hint: 'Ce sont les vraies. Clique sur une peluche, ou sur le panier.',
     poses: 'Trois poses à connaître',
     work: ['Elle tape sur son ordi', 'La session travaille. Elle reste discrète et te laisse tranquille.', 'Une peluche tape sur un petit ordinateur qui affiche son projet'],
