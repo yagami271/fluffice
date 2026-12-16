@@ -11,7 +11,7 @@ Avec plusieurs sessions Claude Code en même temps, on ne sait plus laquelle a f
 ## Deux façons de l'utiliser
 
 - **Dans un onglet du navigateur** : tout le bureau, sur un écran libre. C'est la vidéo ci-dessus.
-- **En app**, en avant-première : quelques peluches se tiennent au bord de ton écran, au-dessus du Dock ou de la barre des tâches, et les autres attendent dans un panier.
+- **En app** : quelques peluches se tiennent au bord de ton écran, au-dessus du Dock ou de la barre des tâches, et les autres attendent dans un panier.
 
 ![L'app : une peluche tient sa pancarte au-dessus du Dock, trois autres dépassent du panier](docs/strip.png)
 
@@ -37,14 +37,12 @@ Le bureau démarre alors avec ta prochaine session Claude Code, et s'ouvre dans 
 
 Il n'y a rien à configurer. Mets la page sur un écran libre, en plein écran.
 
-### En app (avant-première)
+### En app
 
-[Télécharger l'app](https://github.com/yagami271/fluffice/releases) pour macOS (Apple Silicon) ou Windows. Elle n'a besoin de rien d'autre : ni Node.js, ni plugin.
+Elle n'a besoin de rien d'autre : ni Node.js, ni plugin.
 
-L'app n'est pas encore signée, donc le premier lancement demande une étape de plus :
-
-- **macOS** : ouvre le `.dmg`, glisse Fluffice dans Applications, puis ouvre-la. macOS dit qu'il ne peut pas la vérifier : clique sur *Terminé*. Ouvre ensuite *Réglages Système*, va dans *Confidentialité et sécurité*, clique sur *Ouvrir quand même* à côté de Fluffice, et confirme. Il ne faut le faire qu'une fois.
-- **Windows** : lance l'installeur. Si SmartScreen l'arrête, clique sur *Informations complémentaires*, puis *Exécuter quand même*.
+- **macOS** (puce Apple) : [télécharge-la depuis sa page](https://yagami271.github.io/fluffice/fr/), ouvre le `.dmg`, glisse Fluffice dans Applications, puis ouvre-la. L'app est signée et vérifiée par Apple : la première fois, macOS te demande seulement de confirmer.
+- **Windows** (avant-première, pas encore signée) : lance l'installeur de la [version d'avant-première](https://github.com/yagami271/fluffice/releases/tag/app-v0.2.0-preview). Si SmartScreen l'arrête, clique sur *Informations complémentaires*, puis *Exécuter quand même*.
 
 Fluffice vit ensuite dans la barre des menus, ou dans la zone de notification sous Windows. C'est là qu'on la quitte.
 
@@ -54,7 +52,7 @@ Fluffice vit ensuite dans la barre des menus, ou dans la zone de notification so
 - Clique sur le panier pour voir qui est dedans, avec leurs noms, puis sur l'une d'elles pour aller à sa session.
 - Partout ailleurs, tes clics passent à la fenêtre en dessous.
 
-C'est une avant-première : aller à une session ne marche que sur macOS pour l'instant, et la version Windows n'a pas encore été essayée sur un vrai PC.
+Aller à une session ne marche que sur macOS pour l'instant, et la version Windows n'a pas encore été essayée sur un vrai PC.
 
 ## Ce que tu vois
 
