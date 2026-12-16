@@ -1,10 +1,5 @@
-# Builds the native prototype for Windows and macOS, on demand.
-# The Mac app is signed and notarized by Apple when the repository has these secrets, and only sealed otherwise:
-#   APPLE_CERTIFICATE           the "Developer ID Application" certificate and its key, a .p12 file in base64
-#   APPLE_CERTIFICATE_PASSWORD  the password of that .p12 file
-#   APPLE_ID, APPLE_PASSWORD    the Apple account, and an app-specific password for it
-#   APPLE_TEAM_ID               the ten characters of the developer team
-# The Windows installers are not signed yet: SmartScreen shows a warning.
+# Builds the Windows installers, on demand. The Mac app is built, signed and notarized on the developer's Mac.
+# The installers are not signed yet: SmartScreen shows a warning.
 name: Native build
 
 on:
@@ -17,19 +12,9 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            name: windows
-          - os: macos-latest
-            name: macos
-    runs-on: ${{ matrix.os }}
-    env:
-      TAURI_CLI: '@tauri-apps/cli@2.13.1'
-    # This job holds the Apple certificate: every tool from elsewhere is pinned to an exact version.
+  windows:
+    runs-on: windows-latest
+    # Every tool from elsewhere is pinned to an exact version.
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -44,73 +29,13 @@ jobs:
       - name: Run the tests
         working-directory: app/src-tauri
         run: cargo test
-      # Apart from the packaging, so that no code being compiled sees the Apple secrets.
-      - name: Compile
+      - name: Build the installers
         working-directory: app/src-tauri
-        shell: bash
-        run: npx --yes "$TAURI_CLI" build --no-bundle
-      - name: Package the Windows installers
-        if: matrix.name == 'windows'
-        working-directory: app/src-tauri
-        shell: bash
-        run: npx --yes "$TAURI_CLI" bundle
-      - name: Package the Mac app
-        id: mac
-        if: matrix.name == 'macos'
-        working-directory: app/src-tauri
-        env:
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          if [ -n "$APPLE_CERTIFICATE" ]; then
-            # Tauri only warns when it cannot notarize: without this, the app would go out signed but still refused.
-            for name in APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
-              [ -n "${!name}" ] || { echo "::error::The secret $name is missing"; exit 1; }
-            done
-            # Takes over from the "-" of tauri.conf.json, and refuses a certificate of another kind.
-            export APPLE_SIGNING_IDENTITY="Developer ID Application"
-            echo "signed=true" >> "$GITHUB_OUTPUT"
-          else
-            # Tauri would take the empty variables for real ones.
-            unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
-            echo "::warning::No Apple certificate: the Mac app is sealed, but neither signed nor notarized"
-          fi
-          npx --yes "$TAURI_CLI" bundle
-      # Without a seal over the whole app, a downloaded copy is "damaged" for macOS, and cannot be opened at all.
-      - name: Check that the Mac app is sealed
-        if: matrix.name == 'macos'
-        run: |
-          app=app/src-tauri/target/release/bundle/macos/Fluffice.app
-          codesign --verify --deep --strict --verbose=2 "$app"
-          codesign -d --entitlements - "$app" 2>/dev/null | grep -q com.apple.security.automation.apple-events
-      # Tauri has the app notarized, but not the disk image it signs around it, which macOS checks first.
-      - name: Notarize the disk image
-        if: steps.mac.outputs.signed == 'true'
-        env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          dmg=$(ls app/src-tauri/target/release/bundle/dmg/*.dmg)
-          xcrun notarytool submit "$dmg" --wait --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID"
-          xcrun stapler staple "$dmg"
-      - name: Check that macOS accepts the download
-        if: steps.mac.outputs.signed == 'true'
-        run: |
-          app=app/src-tauri/target/release/bundle/macos/Fluffice.app
-          dmg=$(ls app/src-tauri/target/release/bundle/dmg/*.dmg)
-          xcrun stapler validate "$app"
-          xcrun stapler validate "$dmg"
-          spctl --assess --type execute --verbose=2 "$app"
-          spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"
+        run: npx --yes "@tauri-apps/cli@2.13.1" build
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: fluffice-${{ matrix.name }}
+          name: fluffice-windows
           path: |
             app/src-tauri/target/release/bundle/msi/*.msi
             app/src-tauri/target/release/bundle/nsis/*.exe
-            app/src-tauri/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
