@@ -4,7 +4,7 @@ import fs from 'node:fs';
 
 const REPO = 'https://github.com/yagami271/fluffice';
 const SITE = 'https://yagami271.github.io/fluffice/';
-const DMG = `${REPO}/releases/download/app-v0.2.0-preview/Fluffice_0.2.0_aarch64.dmg`;
+const DMG = `${REPO}/releases/download/app-v0.2.0/Fluffice_0.2.0_aarch64.dmg`;
 
 const texts = {
   en: {
@@ -13,7 +13,7 @@ const texts = {
     about: 'A little plush on the edge of your Dock for each Claude Code session. It types, it is done, or it needs you. Free and open source, for macOS.',
     h1: 'Your Claude Code sessions wave at you',
     lead: 'Fluffice puts a plush on the edge of your Dock for each session. It is typing, it is done, or it needs you: you can tell at a glance, without switching windows.',
-    get: 'Download for macOS', fits: 'Apple silicon, 2.3 MB<br>Free, version 0.2.0 (preview)',
+    get: 'Download for macOS', fits: 'Apple silicon, 2.5 MB<br>Free, version 0.2.0',
     scene: 'Live demo: plushes standing on the Dock, and a basket for the others', hint: 'These are the real ones. Click a plush, or the basket.',
     poses: 'Three poses to know',
     work: ['It types on its laptop', 'The session is working. It stays quiet and lets you get on with your day.', 'A plush types on a small laptop that shows its project'],
@@ -23,8 +23,8 @@ const texts = {
     clicks: ['Click a plush, and its Terminal or iTerm tab comes to the front. If the session runs somewhere else, that app does: VS Code, PhpStorm or the Claude app.', 'At most five plushes stand out. The others wait in the basket: click it to see who is inside.', 'Everywhere else, your clicks go through to the window below.'],
     basket: 'The basket is open: five plushes stand above it with the name of their project',
     install: 'Install Fluffice',
-    steps: ['Open the <strong>.dmg</strong> file and drag Fluffice into <strong>Applications</strong>.', 'Open Fluffice. macOS says it cannot check it: click <strong>Done</strong>.', 'In <strong>System Settings</strong>, go to <strong>Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>.', 'Start a Claude Code session. Its plush shows up.'],
-    once: 'You do steps 2 and 3 only once. They will go away with the version checked by Apple, which is on its way. Fluffice lives in the menu bar: quit it from there.',
+    steps: ['Open the <strong>.dmg</strong> file and drag Fluffice into <strong>Applications</strong>.', 'Open Fluffice. The first time, macOS asks you to confirm: click <strong>Open</strong>.', 'Start a Claude Code session. Its plush shows up.'],
+    once: 'The app is signed and checked by Apple. The first time you click a plush, macOS asks whether Fluffice may control Terminal or iTerm: that is how it finds the right tab. Fluffice lives in the menu bar: quit it from there.',
     private: 'Nothing leaves your Mac',
     privacy: ['Fluffice makes no network request. It reads the state of your sessions, and the end of their history to find their title. Your messages are never shown or stored.', `The code is open, under the MIT license: <a href="${REPO}">read it on GitHub</a>.`],
     foot: 'An independent open source project, not affiliated with Anthropic.', issue: 'Report a problem',
@@ -35,7 +35,7 @@ const texts = {
     about: 'Une petite peluche au bord de ton Dock pour chaque session Claude Code. Elle travaille, elle a fini, ou elle a besoin de toi. Gratuit et open source, pour macOS.',
     h1: 'Tes sessions Claude Code te font signe',
     lead: 'Fluffice pose une peluche au bord de ton Dock pour chaque session. Elle travaille, elle a fini, ou elle a besoin de toi : tu le vois d’un coup d’œil, sans changer de fenêtre.',
-    get: 'Télécharger pour macOS', fits: 'Puce Apple, 2,3 Mo<br>Gratuit, version 0.2.0 (avant-première)',
+    get: 'Télécharger pour macOS', fits: 'Puce Apple, 2,5 Mo<br>Gratuit, version 0.2.0',
     scene: 'Démo en direct : des peluches debout sur le Dock, et un panier pour les autres', hint: 'Ce sont les vraies. Clique sur une peluche, ou sur le panier.',
     poses: 'Trois poses à connaître',
     work: ['Elle tape sur son ordi', 'La session travaille. Elle reste discrète et te laisse tranquille.', 'Une peluche tape sur un petit ordinateur qui affiche son projet'],
@@ -45,8 +45,8 @@ const texts = {
     clicks: ['Clique sur une peluche : son onglet Terminal ou iTerm passe devant. Si la session tourne ailleurs, c’est cette app qui s’affiche : VS Code, PhpStorm ou l’app Claude.', 'Cinq peluches au plus restent dehors. Les autres attendent dans le panier : clique dessus pour voir qui est là.', 'Partout ailleurs, tes clics passent à la fenêtre en dessous.'],
     basket: 'Le panier est ouvert : cinq peluches se tiennent au-dessus, avec le nom de leur projet',
     install: 'Installer Fluffice',
-    steps: ['Ouvre le fichier <strong>.dmg</strong> et glisse Fluffice dans <strong>Applications</strong>.', 'Ouvre Fluffice. macOS dit qu’il ne peut pas la vérifier : clique sur <strong>Terminé</strong>.', 'Dans <strong>Réglages Système</strong>, va dans <strong>Confidentialité et sécurité</strong> et clique sur <strong>Ouvrir quand même</strong>.', 'Lance une session Claude Code. Sa peluche arrive.'],
-    once: 'Les étapes 2 et 3 ne se font qu’une fois. Elles disparaîtront avec la version vérifiée par Apple, qui arrive. Fluffice vit dans la barre des menus : c’est là qu’on la quitte.',
+    steps: ['Ouvre le fichier <strong>.dmg</strong> et glisse Fluffice dans <strong>Applications</strong>.', 'Ouvre Fluffice. La première fois, macOS te demande de confirmer : clique sur <strong>Ouvrir</strong>.', 'Lance une session Claude Code. Sa peluche arrive.'],
+    once: 'L’app est signée et vérifiée par Apple. Au premier clic sur une peluche, macOS demande si Fluffice peut contrôler Terminal ou iTerm : c’est ce qui lui permet de trouver le bon onglet. Fluffice vit dans la barre des menus : c’est là qu’on la quitte.',
     private: 'Rien ne quitte ton Mac',
     privacy: ['Fluffice ne fait aucune requête réseau. Elle lit l’état de tes sessions, et la fin de leur historique pour trouver leur titre. Tes messages ne sont ni affichés ni enregistrés.', `Le code est ouvert, sous licence MIT : <a href="${REPO}">lis-le sur GitHub</a>.`],
     foot: 'Un projet open source indépendant, sans lien avec Anthropic.', issue: 'Signaler un problème',
