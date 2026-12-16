@@ -1,5 +1,10 @@
 # Builds the native prototype for Windows and macOS, on demand.
-# The installers are not signed yet: Windows shows a SmartScreen warning, macOS asks for a right-click › Open.
+# The Mac app is signed and notarized by Apple when the repository has these secrets, and only sealed otherwise:
+#   APPLE_CERTIFICATE           the "Developer ID Application" certificate and its key, a .p12 file in base64
+#   APPLE_CERTIFICATE_PASSWORD  the password of that .p12 file
+#   APPLE_ID, APPLE_PASSWORD    the Apple account, and an app-specific password for it
+#   APPLE_TEAM_ID               the ten characters of the developer team
+# The Windows installers are not signed yet: SmartScreen shows a warning.
 name: Native build
 
 on:
@@ -34,9 +39,35 @@ jobs:
       - name: Run the tests
         working-directory: app/src-tauri
         run: cargo test
-      - name: Build the installers
+      - name: Build the Windows installers
+        if: matrix.name == 'windows'
         working-directory: app/src-tauri
         run: npx --yes @tauri-apps/cli@2 build
+      - name: Build the Mac app
+        id: mac
+        if: matrix.name == 'macos'
+        working-directory: app/src-tauri
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$APPLE_CERTIFICATE" ]; then
+            # Tauri only warns when it cannot notarize: without this, the app would go out signed but still refused.
+            for name in APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+              [ -n "${!name}" ] || { echo "::error::The secret $name is missing"; exit 1; }
+            done
+            # Takes over from the "-" of tauri.conf.json, and refuses a certificate of another kind.
+            export APPLE_SIGNING_IDENTITY="Developer ID Application"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            # Tauri would take the empty variables for real ones.
+            unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
+            echo "::warning::No Apple certificate: the Mac app is sealed, but neither signed nor notarized"
+          fi
+          npx --yes @tauri-apps/cli@2 build
       # Without a seal over the whole app, a downloaded copy is "damaged" for macOS, and cannot be opened at all.
       - name: Check that the Mac app is sealed
         if: matrix.name == 'macos'
@@ -44,6 +75,26 @@ jobs:
           app=app/src-tauri/target/release/bundle/macos/Fluffice.app
           codesign --verify --deep --strict --verbose=2 "$app"
           codesign -d --entitlements - "$app" 2>/dev/null | grep -q com.apple.security.automation.apple-events
+      # Tauri has the app notarized, but not the disk image it signs around it, which macOS checks first.
+      - name: Notarize the disk image
+        if: steps.mac.outputs.signed == 'true'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          dmg=$(ls app/src-tauri/target/release/bundle/dmg/*.dmg)
+          xcrun notarytool submit "$dmg" --wait --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID"
+          xcrun stapler staple "$dmg"
+      - name: Check that macOS accepts the download
+        if: steps.mac.outputs.signed == 'true'
+        run: |
+          app=app/src-tauri/target/release/bundle/macos/Fluffice.app
+          dmg=$(ls app/src-tauri/target/release/bundle/dmg/*.dmg)
+          xcrun stapler validate "$app"
+          xcrun stapler validate "$dmg"
+          spctl --assess --type execute --verbose=2 "$app"
+          spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"
       - uses: actions/upload-artifact@v4
         with:
           name: fluffice-${{ matrix.name }}
