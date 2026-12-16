@@ -46,6 +46,8 @@ It needs nothing else: no Node.js, no plugin.
 
 Fluffice then lives in the menu bar, or in the notification area on Windows. Quit it from there.
 
+It plays the same two alerts as the office: three rising notes when a session is done, a knock at the door when one needs you. Turn them off with *Sound* in its menu.
+
 - At most five plushes stand out: those that need you, then those that are done, then those at work. The others wait in the basket, and its label counts the ones you cannot see.
 - A plush that needs you waves and says hello. One that is done holds a sign. One at work types on a laptop that shows its project.
 - **Click a plush to go to its session.** Its Terminal or iTerm tab comes to the front, or else the app it runs in (PhpStorm, VS Code, the Claude app). The plush then waits in the basket until its session has something new to say. The first click asks for permission to control Terminal or iTerm.
@@ -76,7 +78,7 @@ The scene keeps the same size with 9 sessions or 200. At most five characters st
 
 ### Sound
 
-Sound is off until you click *Sound off*, because browsers require a click. Each project has its own note, so you learn to recognize it without looking. Only two sounds are alerts: three rising notes when a session is done, and a knock at the door when it needs you. All sounds are made in the page, there are no audio files. The volume is halved between 10 pm and 8 am.
+In the browser, sound is off until you click *Sound off*, because browsers require a click. Each project has its own note, so you learn to recognize it without looking. Only two sounds are alerts: three rising notes when a session is done, and a knock at the door when it needs you. All sounds are made in the page, there are no audio files. The volume is halved between 10 pm and 8 am.
 
 ## Privacy
 

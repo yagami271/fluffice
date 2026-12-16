@@ -8,7 +8,7 @@ mod watch;
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tauri::menu::{Menu, MenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::Emitter;
 use tauri::tray::TrayIconBuilder;
 use tauri::{LogicalPosition, LogicalSize, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -42,6 +42,20 @@ struct Hitboxes(Mutex<Vec<[f64; 4]>>);
 fn set_hitboxes(boxes: Vec<[f64; 4]>, hitboxes: State<'_, Arc<Hitboxes>>) {
     let kept = boxes.into_iter().filter(|b| b.iter().all(|v| v.is_finite())).take(64).collect();
     *hitboxes.0.lock().unwrap() = kept;
+}
+
+struct MenuItems {
+    sound: CheckMenuItem<tauri::Wry>,
+    quit: MenuItem<tauri::Wry>,
+}
+
+/// The page says at start what the menu shows. It keeps the sound setting, with the sounds, and it knows
+/// the language of the Mac, which an app opened from the Finder does not find in its environment.
+#[tauri::command]
+fn menu_is(french: bool, sound: bool, items: State<'_, MenuItems>) {
+    let _ = items.sound.set_text(if french { "Son" } else { "Sound" });
+    let _ = items.sound.set_checked(sound);
+    let _ = items.quit.set_text(if french { "Quitter Fluffice" } else { "Quit Fluffice" });
 }
 
 /// The page reports its errors here, since the strip has no developer tools open.
@@ -88,15 +102,11 @@ fn follow_cursor(win: WebviewWindow, hitboxes: Arc<Hitboxes>) {
     });
 }
 
-fn french() -> bool {
-    ["LC_ALL", "LC_MESSAGES", "LANG"].iter().filter_map(|k| std::env::var(k).ok()).any(|v| v.starts_with("fr"))
-}
-
 fn main() {
     let hitboxes = Arc::new(Hitboxes::default());
     tauri::Builder::default()
         .manage(hitboxes.clone())
-        .invoke_handler(tauri::generate_handler![set_hitboxes, log, sessions, open_session])
+        .invoke_handler(tauri::generate_handler![set_hitboxes, log, sessions, open_session, menu_is])
         .setup(move |app| {
             let paths = sessions::Paths::from_env().ok_or("no home folder")?;
             app.manage(watch::start(app.handle().clone(), paths));
@@ -104,6 +114,11 @@ fn main() {
             // No icon in the Dock: Fluffice lives in the menu bar.
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+
+            // Before the page, which sets them as soon as it loads.
+            let sound = CheckMenuItem::with_id(app, "sound", "Sound", true, true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit Fluffice", true, None::<&str>)?;
+            app.manage(MenuItems { sound: sound.clone(), quit: quit.clone() });
 
             // FLUFFICE_DEBUG=1: the page tells the terminal what it shows.
             let page = if std::env::var_os("FLUFFICE_DEBUG").is_some() { "strip.html?debug" } else { "strip.html" };
@@ -126,11 +141,12 @@ fn main() {
             strip.show()?;
             follow_cursor(strip, hitboxes.clone());
 
-            let quit = MenuItem::with_id(app, "quit", if french() { "Quitter Fluffice" } else { "Quit Fluffice" }, true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&quit])?;
-            let mut tray = TrayIconBuilder::with_id("fluffice").tooltip("Fluffice").menu(&menu).on_menu_event(|app, event| {
+            let menu = Menu::with_items(app, &[&sound, &PredefinedMenuItem::separator(app)?, &quit])?;
+            let mut tray = TrayIconBuilder::with_id("fluffice").tooltip("Fluffice").menu(&menu).on_menu_event(move |app, event| {
                 if event.id() == "quit" {
                     app.exit(0);
+                } else if event.id() == "sound" {
+                    let _ = app.emit("sound", sound.is_checked().unwrap_or(true));
                 }
             });
             if let Some(icon) = app.default_window_icon() {

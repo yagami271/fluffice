@@ -5,6 +5,7 @@
 // with their names: a click on one opens its session too.
 // Nothing is drawn while nothing moves.
 import * as THREE from 'three';
+import { createAlerts, newsIn } from './alerts.js';
 import { ago, buildCreature, colorOf, patternOf } from './creature.js';
 import { lang, projectName, T, titleName } from './i18n.js';
 import { box, canvasTexture, damp, dispose, fitText, FONT, felt, inkOn, lerp, matte, mesh, swatch } from './util.js';
@@ -332,10 +333,18 @@ function arrange() {
 }
 
 const debug = new URLSearchParams(location.search).has('debug');
+// The demo stays silent: a web page has no business making noise on its own.
+const alerts = demo ? null : createAlerts({ onPlay: (name, state) => { if (debug) report(`sound: ${name} (${state})`); } });
+const moods = new Map(); // as last heard, to tell what is new
+
 function show(list) {
+  const news = newsIn(moods, list);
+  moods.clear();
+  for (const s of list) moods.set(s.id, s.mood);
   sessions = new Map(list.map((s) => [s.id, s]));
   arrange();
   kick();
+  for (const s of news) alerts?.alert(s.mood, { look: s.look, x: actors.get(s.id)?.to.x }).catch(report);
   if (debug) report(`shown: ${[...actors.values()].map((a) => `${a.s.project || '-'}/${a.s.mood}${a.s.tucked ? '*' : ''}→${a.zone}`).join(', ') || 'nobody'}`);
 }
 
@@ -389,6 +398,7 @@ function lift(open) {
 // Its session comes to the front; the plush goes in the basket.
 function open(a) {
   sessions.set(a.id, { ...a.s, tucked: true, mood: a.s.mood === 'done' ? 'rest' : a.s.mood });
+  alerts?.pop({ x: a.x }).catch(report);
   if (!demo) invoke('open_session', { id: a.id }).catch(report);
   if (fanOpen) lift(false);
   arrange();
@@ -529,5 +539,8 @@ if (demo) {
 } else {
   await tauri.event.listen('hover', (e) => hovered(e.payload));
   await tauri.event.listen('sessions', (e) => show(e.payload));
+  // Turned on or off from the menu bar. Turning it on lets you hear it.
+  await tauri.event.listen('sound', (e) => { alerts.set(e.payload); if (e.payload) alerts.alert('done').catch(report); });
+  invoke('menu_is', { french: lang === 'fr', sound: alerts.on }).catch(report);
   show(JSON.parse(await invoke('sessions')));
 }
