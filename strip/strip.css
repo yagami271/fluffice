@@ -1,0 +1,54 @@
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("vendor/font/bricolage-grotesque.woff2") format("woff2");
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  font-display: block;
+}
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent; user-select: none; -webkit-user-select: none; }
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+body.over { cursor: pointer; }
+.bubble {
+  position: fixed; left: 0; top: 0; padding: 7px 13px 8px; border-radius: 15px;
+  background: #fff8ec; color: #2a1f2b; font: 700 15px/1.1 "Bricolage Grotesque", "Avenir Next", sans-serif; white-space: nowrap;
+  box-shadow: 0 2px 8px rgb(30 20 30 / .22); pointer-events: none;
+  opacity: 0; transform: translate(-50%, -100%) scale(.6); transform-origin: 50% 120%; transition: opacity .2s, transform .25s cubic-bezier(.3, 1.6, .5, 1);
+}
+.bubble::after { content: ""; position: absolute; left: 50%; bottom: -6px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: #fff8ec; }
+.bubble.on { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+/* The card behind the plushes lifted out of the basket: drawn under the canvas, so they stand on it. */
+#fan {
+  position: fixed; left: 0; top: 0; border-radius: 20px; background: #fff8ec; box-shadow: 0 3px 14px rgb(30 20 30 / .25);
+  opacity: 0; transform: scale(.92); transform-origin: calc(100% - var(--tip, 40px)) 110%; pointer-events: none;
+  transition: opacity .18s, transform .28s cubic-bezier(.3, 1.5, .5, 1);
+}
+#fan.on { opacity: 1; transform: scale(1); }
+#fan::after { content: ""; position: absolute; right: var(--tip, 40px); bottom: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: #fff8ec; }
+.name {
+  position: fixed; left: 0; top: 0; width: 84px; margin-left: -42px; text-align: center; pointer-events: none;
+  color: #2a1f2b; font: 750 12px/1.2 "Bricolage Grotesque", "Avenir Next", sans-serif; opacity: 0; transition: opacity .15s;
+}
+.name b, .name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name b { font-weight: 750; }
+.name small { font-size: 11px; font-weight: 500; color: #74625a; }
+.name.on { opacity: 1; }
+/* Typing dots over the basket while sessions put away are still at work. */
+#busy {
+  position: fixed; left: 0; top: 0; display: flex; align-items: center; gap: 4px; padding: 6px 9px; border-radius: 13px;
+  background: #fff8ec; color: #3c5a39; font: 750 12px/1 "Bricolage Grotesque", "Avenir Next", sans-serif;
+  box-shadow: 0 2px 8px rgb(30 20 30 / .22); pointer-events: none; transform: translate(-50%, -100%); opacity: 0; transition: opacity .2s;
+}
+#busy.on { opacity: 1; }
+#busy::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: #fff8ec; }
+/* Animated only while shown: a hidden animation still costs a redraw every frame. */
+#busy i { width: 5px; height: 5px; border-radius: 50%; background: #6d8a69; opacity: .6; }
+#busy.on i { animation: typing 1.2s infinite ease-in-out; }
+#busy.on i:nth-child(2) { animation-delay: .15s; }
+#busy.on i:nth-child(3) { animation-delay: .3s; }
+#busy span:not(:empty) { margin-left: 3px; }
+@keyframes typing { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-3px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  #busy.on i { animation: none; opacity: .8; }
+  .bubble { transition: opacity .2s; transform: translate(-50%, -100%); }
+  #fan { transition: opacity .18s; transform: none; }
+}

@@ -1,0 +1,106 @@
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("strip/vendor/font/bricolage-grotesque.woff2") format("woff2");
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+}
+/* Saffron means "needs you" and mint means "done", here as in the app: neither is used for anything else. */
+:root {
+  --sky: #f7bf98;
+  --hill-far: #5f9c7c;
+  --hill: #2f7360;
+  --petrol: #1d4348;
+  --petrol-deep: #12292d;
+  --paper: #fff1d6;
+  --saffron: #ffb31f;
+  --mint: #a8f0c6;
+  --lilac: #a888e0;
+  --ink: #2a1f2b;
+  --edge: clamp(20px, 5vw, 64px);
+  --wide: 1120px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--petrol); color: var(--paper); font: 450 18px/1.55 "Bricolage Grotesque", "Avenir Next", "Trebuchet MS", sans-serif; }
+h1, h2, h3, p, ol, figure { margin: 0; }
+h1, h2 { font-weight: 800; font-stretch: 78%; letter-spacing: -.018em; text-wrap: balance; }
+h2 { font-size: clamp(34px, 4.6vw, 58px); line-height: 1; }
+h3 { font-size: 23px; font-weight: 750; font-stretch: 88%; line-height: 1.15; }
+p { text-wrap: pretty; }
+a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; border-radius: 6px; }
+.below :focus-visible, footer :focus-visible { outline-color: var(--saffron); }
+.row { width: min(100% - 2 * var(--edge), var(--wide)); margin-inline: auto; }
+
+/* ---------- The desktop: sky, paper hills, plushes on the Dock ---------- */
+
+.desk { position: relative; overflow: hidden; background: var(--sky); color: var(--ink); min-height: min(100svh, 920px); display: flex; flex-direction: column; isolation: isolate; }
+.hills { position: absolute; z-index: -1; inset: auto 0 0; width: 100%; height: 330px; display: block; }
+.bar { display: flex; align-items: center; gap: 24px; padding-block: 22px; font-weight: 650; font-size: 16px; }
+.bar strong { margin-right: auto; font-size: 24px; font-weight: 800; font-stretch: 84%; letter-spacing: -.01em; }
+.pitch { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(18px, 3vh, 30px) clamp(32px, 6vw, 88px); padding-top: clamp(8px, 3vh, 40px); }
+h1 { max-width: 13ch; font-size: clamp(46px, min(8.6vw, 12.4vh), 112px); line-height: .92; letter-spacing: -.016em; }
+.lead { max-width: 33em; font-size: clamp(18px, 1.5vw, 21px); font-weight: 500; line-height: 1.45; }
+
+/* Beside the headline, level with the last line of the text. */
+.offer { grid-area: 1 / 2 / 3; align-self: end; }
+/* The one thing on this page that needs you, so it is the sign a plush would hold. */
+.sign { display: block; width: max-content; max-width: 100%; border-radius: 14px; overflow: hidden; background: var(--saffron); color: var(--ink); text-align: center; text-decoration: none; rotate: -2deg; box-shadow: 0 5px 0 #b06f00, 0 12px 22px rgb(60 30 10 / .28); transition: rotate .18s, translate .12s, box-shadow .12s; }
+.sign b { display: block; padding: 6px 0 7px; background: radial-gradient(circle, #fff1d6 0 2.6px, transparent 3.2px) 0 0 / 17px 17px, var(--lilac); font-size: 17px; font-weight: 800; line-height: 1.2; }
+.sign b span { padding: 0 9px 1px; border-radius: 7px; background: var(--lilac); }
+.sign em { display: block; padding: 15px 28px 17px; font-style: normal; font-size: clamp(23px, 2.2vw, 28px); font-weight: 800; font-stretch: 84%; line-height: 1.08; letter-spacing: -.012em; }
+.sign:hover { rotate: 0deg; }
+.sign:active { translate: 0 4px; box-shadow: 0 1px 0 #b06f00, 0 3px 8px rgb(60 30 10 / .28); }
+.sign:focus-visible { border-radius: 14px; }
+.fits { margin-top: 18px; font-size: 15px; font-weight: 550; line-height: 1.35; text-align: center; }
+
+.stage { margin-top: auto; padding-top: 12px; }
+.stage iframe { display: block; width: 100%; height: 240px; border: 0; background: transparent; }
+.dock { position: relative; display: flex; justify-content: center; gap: clamp(8px, 1.5vw, 18px); padding: 12px 16px; border-radius: 22px 22px 0 0; background: rgb(214 236 222 / .34); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .3); }
+.dock i { position: relative; flex: 0 1 58px; aspect-ratio: 1; border-radius: 24%; background: var(--c); display: grid; place-items: center; }
+.dock i::after { content: ""; position: absolute; inset: 8%; border: 1.5px dashed rgb(255 241 214 / .6); border-radius: 20%; }
+.dock svg { width: 46%; fill: var(--paper); }
+.hint { padding-block: 13px 15px; background: var(--petrol-deep); color: var(--paper); text-align: center; font-size: 16px; font-weight: 550; }
+
+/* ---------- Below the desk ---------- */
+
+.below { padding-block: clamp(64px, 9vw, 120px); display: grid; gap: clamp(76px, 10vw, 132px); }
+.poses ul { list-style: none; margin: clamp(28px, 4vw, 48px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); column-gap: clamp(20px, 4vw, 56px); }
+.poses li { display: grid; grid-template-rows: subgrid; grid-row: span 2; row-gap: 0; }
+.poses figure { display: flex; align-items: end; justify-content: center; background: repeating-linear-gradient(90deg, var(--paper) 0 13px, transparent 13px 22px) bottom / 100% 2.5px no-repeat; }
+.poses img { display: block; width: 100%; max-width: 300px; height: auto; }
+.poses h3 { margin: 20px 0 6px; }
+.poses p, .click p { max-width: 34em; }
+
+.click { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 32px clamp(32px, 6vw, 80px); align-items: center; }
+.click div { display: grid; gap: 18px; }
+.click h2 { margin-bottom: 8px; }
+.click figure { position: relative; border-radius: 28px; background: var(--hill); padding: 40px 30px 0; overflow: hidden; }
+.click figure::before { content: ""; position: absolute; inset: 13px 13px -4px; border: 2px dashed rgb(255 241 214 / .45); border-radius: 17px; }
+.click img { position: relative; display: block; width: 100%; height: auto; }
+
+.install ol { list-style: none; counter-reset: step; margin-top: clamp(28px, 4vw, 44px); padding: 0; display: grid; gap: 20px; max-width: 720px; }
+.install li { counter-increment: step; display: grid; grid-template-columns: 1.5em minmax(0, 1fr); align-items: baseline; font-size: clamp(20px, 2vw, 24px); line-height: 1.38; }
+.install li::before { content: counter(step); font-size: 1.5em; font-weight: 800; font-stretch: 76%; line-height: 1; }
+.install strong { font-weight: 750; }
+.install .once { margin-top: 28px; max-width: 38em; }
+
+.private { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 18px clamp(32px, 6vw, 80px); }
+.private div { display: grid; gap: 14px; max-width: 36em; }
+.private a { white-space: nowrap; }
+
+footer { background: var(--petrol-deep); font-size: 16px; }
+footer .row { display: flex; flex-wrap: wrap; gap: 8px 32px; justify-content: space-between; padding-block: 28px; }
+
+@media (max-width: 820px) {
+  .pitch { grid-template-columns: minmax(0, 1fr); }
+  .offer { grid-area: auto; width: max-content; max-width: 100%; }
+  h1 { font-size: clamp(46px, 12.5vw, 84px); }
+  .dock i:nth-child(n + 7) { display: none; }
+  .poses ul { grid-template-columns: minmax(0, 1fr); row-gap: 44px; }
+  .poses li { grid-template-rows: none; grid-row: auto; }
+  .click, .private { grid-template-columns: minmax(0, 1fr); }
+  .stage.row { width: calc(100% - 20px); }
+}
+@media (prefers-reduced-motion: reduce) { .sign { transition: none; } }
