@@ -46,6 +46,8 @@ Elle n'a besoin de rien d'autre : ni Node.js, ni plugin.
 
 Fluffice vit ensuite dans la barre des menus, ou dans la zone de notification sous Windows. C'est là qu'on la quitte.
 
+Elle joue les deux mêmes alertes que le bureau : trois notes montantes quand une session a fini, un toc-toc à la porte quand une autre a besoin de toi. Pour les couper, décoche *Son* dans son menu.
+
 - Au plus cinq peluches restent dehors : celles qui ont besoin de toi, puis celles qui ont fini, puis celles qui travaillent. Les autres attendent dans le panier, et son étiquette compte celles que tu ne vois pas.
 - Une peluche qui a besoin de toi fait coucou. Celle qui a fini tient une pancarte. Celle qui travaille tape sur un ordi portable qui affiche son projet.
 - **Clique sur une peluche pour aller à sa session.** Son onglet de Terminal ou d'iTerm passe devant, sinon l'app où elle tourne (PhpStorm, VS Code, l'app Claude). La peluche attend ensuite dans le panier que sa session ait du nouveau. Le premier clic demande l'autorisation de contrôler Terminal ou iTerm.
@@ -76,7 +78,7 @@ La scène garde la même taille à 9 ou à 200 sessions. Cinq personnages au plu
 
 ### Le son
 
-Le son est coupé tant que tu n'as pas cliqué sur *Son coupé*, car les navigateurs exigent un clic. Chaque projet a sa note : tu apprends à le reconnaître sans regarder. Deux sons seulement sont des alertes : trois notes qui montent quand une session a fini, et quelqu'un qui frappe à la porte quand elle a besoin de toi. Tous les sons sont fabriqués dans la page, sans fichier audio. Le volume baisse de moitié entre 22 h et 8 h.
+Dans le navigateur, le son est coupé tant que tu n'as pas cliqué sur *Son coupé*, car les navigateurs exigent un clic. Chaque projet a sa note : tu apprends à le reconnaître sans regarder. Deux sons seulement sont des alertes : trois notes qui montent quand une session a fini, et quelqu'un qui frappe à la porte quand elle a besoin de toi. Tous les sons sont fabriqués dans la page, sans fichier audio. Le volume baisse de moitié entre 22 h et 8 h.
 
 ## Vie privée
 
