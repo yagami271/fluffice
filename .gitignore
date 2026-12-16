@@ -2,5 +2,14 @@ node_modules/
 .DS_Store
 .claude/
 *.tgz
+# Certificates, keys and passwords never belong in the repository.
+*.p12
+*.p8
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.keychain-db
+.env
+.env.*
 app/src-tauri/target/
 app/src-tauri/gen/
