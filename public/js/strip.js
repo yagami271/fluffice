@@ -129,6 +129,7 @@ function resize() {
   const z = 30;
   camera.position.set(0, (halfHeight - GROUND + z * Math.sin(TILT)) / Math.cos(TILT), z);
   camera.updateProjectionMatrix();
+  camera.updateMatrixWorld(); // places on screen are worked out before the first drawing
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(w, h, false);
   bedX = halfWidth - 0.35 - BED_W / 2;
