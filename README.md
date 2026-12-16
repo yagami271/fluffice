@@ -11,7 +11,7 @@ When several Claude Code sessions run at once, it is easy to lose track of which
 ## Two ways to use it
 
 - **In a browser tab**: the whole office, on a spare screen. This is the video above.
-- **As an app**, in preview: a few plushes stand on the edge of your screen, above the Dock or the taskbar, and the others wait in a basket.
+- **As an app**: a few plushes stand on the edge of your screen, above the Dock or the taskbar, and the others wait in a basket.
 
 ![The app: a plush holds its sign above the Dock, three others peek out of the basket](docs/strip.png)
 
@@ -37,14 +37,12 @@ The office then starts with your next Claude Code session, and opens in your bro
 
 There is nothing to configure. Put the page on a spare screen and make it full screen.
 
-### As an app (preview)
+### As an app
 
-[Download the app](https://github.com/yagami271/fluffice/releases) for macOS (Apple Silicon) or Windows. It needs nothing else: no Node.js, no plugin.
+It needs nothing else: no Node.js, no plugin.
 
-The app is not signed yet, so the first launch takes one more step:
-
-- **macOS**: open the `.dmg` and drag Fluffice into Applications, then open it. macOS says it cannot check it: click *Done*. Then open *System Settings*, go to *Privacy & Security*, click *Open Anyway* next to Fluffice, and confirm. This is needed only once.
-- **Windows**: run the installer. If SmartScreen stops it, click *More info*, then *Run anyway*.
+- **macOS** (Apple silicon): [download it from its page](https://yagami271.github.io/fluffice/), open the `.dmg` and drag Fluffice into Applications, then open it. The app is signed and checked by Apple: the first time, macOS only asks you to confirm.
+- **Windows** (preview, not signed yet): run the installer from the [preview release](https://github.com/yagami271/fluffice/releases/tag/app-v0.2.0-preview). If SmartScreen stops it, click *More info*, then *Run anyway*.
 
 Fluffice then lives in the menu bar, or in the notification area on Windows. Quit it from there.
 
@@ -54,7 +52,7 @@ Fluffice then lives in the menu bar, or in the notification area on Windows. Qui
 - Click the basket to see who is inside, with their names, and click one to go to its session.
 - Everywhere else, your clicks go through to the window below.
 
-It is a preview: going to a session works on macOS only for now, and the Windows version has not been tried on a real PC yet.
+Going to a session works on macOS only for now, and the Windows version has not been tried on a real PC yet.
 
 ## What you see
 
