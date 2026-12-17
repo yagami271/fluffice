@@ -47,7 +47,10 @@ cargo test --locked
 step "Building and signing version $VERSION"
 # Without these, Tauri only signs: notarization is done below, from the keychain.
 unset APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID APPLE_API_KEY APPLE_API_ISSUER APPLE_API_KEY_PATH APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD
+# Rust writes the path of its source files in the app, for its error messages: hide the home folder, which names its owner.
+export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=/build"
 APPLE_SIGNING_IDENTITY="$IDENTITY" npx --yes "$TAURI_CLI" build --bundles app
+! LC_ALL=C grep -rqaF "$HOME" "$APP" || fail "The app contains the path of your home folder."
 codesign --verify --deep --strict "$APP"
 [[ "$(codesign -d --entitlements - "$APP" 2>/dev/null)" == *com.apple.security.automation.apple-events* ]] || fail "The app may not send Apple events: a click could not pick a Terminal tab."
 
