@@ -69,7 +69,8 @@ Going to a session works on macOS only for now, and the Windows version has not 
 - **Color and pattern are the project, the accessory is the session.** A session keeps its look for its whole life, and sessions of one project sit side by side.
 - **Names come from Claude Code.** Fluffice uses the title Claude Code already gives each session, or yours if you renamed it.
 - **Only what needs you moves.** Working sessions stay calm on purpose, so your eye goes to the right place.
-- **Answering is enough.** As soon as a session goes back to work, so does its character. You can also click a finished one to send it to rest.
+- **Hover to read, click to answer.** The bubble shows what the session last said: the summary the desktop app writes after each turn, and the start of the answer. A click opens its card: *Reply in Claude* opens that session in the desktop app, and *Seen* sends a finished one to rest.
+- **Answering is enough.** As soon as a session goes back to work, so does its character.
 - **The room follows your day**, from morning light to desk lamps at night.
 
 ### With many sessions
@@ -83,7 +84,7 @@ In the browser, sound is off until you click *Sound off*, because browsers requi
 ## Privacy
 
 - Fluffice runs on your machine and listens on `127.0.0.1` only. It sends nothing anywhere, and the page loads nothing from the internet.
-- It reads the session files in `~/.claude/sessions`, and the end of each transcript to find the title. Your messages are never shown or stored.
+- It reads the session files in `~/.claude/sessions`, the files the desktop app keeps for each session, and the end of each transcript to find the title and the last answer of Claude. What you wrote is never read, and nothing is stored. Set `FLUFFICE_NO_SUMMARY=1` to keep every word of your sessions off the page.
 - Websites you visit cannot read it. Other accounts of the same computer can see your project names and session titles, so avoid it on a shared machine.
 - It remembers looks, desks and what you have seen in `~/.fluffice/memory.json`.
 - The app works the same way. It makes no network request, and remembers its own choices in `~/.fluffice/strip.json`.
@@ -104,8 +105,9 @@ In the address bar, `?demo=1` shows sample sessions, `?lang=en` or `?lang=fr` pi
 ## Good to know
 
 - The session files are internal to Claude Code and not documented. An update can change them, in which case Fluffice will need one too.
-- It covers sessions from the terminal and from the desktop app on this machine, not cloud sessions.
-- It is built and used on macOS. Linux and Windows should work but have not been tested.
+- It covers sessions from the terminal and from the desktop app on this machine, not cloud sessions. The desktop app stops a session soon after its turn: Fluffice then reads the app's own files, so the session stays in the office until you archive it, or for 7 days.
+- A terminal session cannot be answered from the page: answer it in its terminal.
+- It is built and used on macOS, and also used on Windows. Linux should work but has not been tested.
 
 ## Contributing
 

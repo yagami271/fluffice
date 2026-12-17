@@ -21,13 +21,13 @@ const call = (target, headers = {}, method = 'GET', body) => new Promise((resolv
   });
   req.on('error', reject); req.end(body);
 });
-const list = async () => JSON.parse((await call('/events')).text.replace(/^data: /, ''));
+const list = async () => JSON.parse((await call('/events')).text.split('\n')[0].replace(/^data: /, ''));
 const session = (n, o) => fs.writeFileSync(at('claude/sessions', `${n}.json`), typeof o === 'string' ? o : JSON.stringify({ pid: process.pid, sessionId: `s${n}`, cwd: '/x/p', startedAt: 1, status: 'busy', statusUpdatedAt: Date.now(), entrypoint: 'cli', ...o }));
 const title = (id, t) => fs.writeFileSync(at('claude/projects/-x-p', `${id}.jsonl`), `${JSON.stringify({ type: 'ai-title', aiTitle: t })}\n`);
 
 before(async () => {
   for (const d of ['claude/sessions', 'claude/projects/-x-p', 'home', 'outside']) fs.mkdirSync(at(d), { recursive: true });
-  child = spawn(process.execPath, [fileURLToPath(new URL('../server.mjs', import.meta.url)), '--no-open'], { env: { ...process.env, PORT: String(PORT), FLUFFICE_HOME: at('home'), FLUFFICE_CLAUDE_DIR: at('claude') }, stdio: 'ignore' });
+  child = spawn(process.execPath, [fileURLToPath(new URL('../server.mjs', import.meta.url)), '--no-open'], { env: { ...process.env, PORT: String(PORT), FLUFFICE_HOME: at('home'), FLUFFICE_CLAUDE_DIR: at('claude'), FLUFFICE_DESKTOP_DIR: at('desktop') }, stdio: 'ignore' });
   child.on('exit', () => { dead = true; });
   for (let i = 0; i < 40; i++) { try { await call('/health'); return; } catch { await wait(100); } }
   throw new Error('the server did not start');
@@ -102,4 +102,23 @@ test('a flood of streams is capped and the page still answers', async () => {
   assert.equal((await call('/style.css')).status, 200);
   held.forEach((r) => r.destroy()); await wait(200);
   assert.equal((await call('/events')).status, 200);
+});
+
+test('a damaged file of the desktop app is skipped', async () => {
+  const d = at('desktop/claude-code-sessions/a/b');
+  fs.mkdirSync(d, { recursive: true });
+  const write = (name, o) => fs.writeFileSync(path.join(d, name), typeof o === 'string' ? o : JSON.stringify({ cliSessionId: 'c1', cwd: '/x/p', lastTurnEdgeAt: Date.now(), ...o }));
+  write('local_good.json', { sessionId: 'local_good', postTurnSummary: 'x', title: { a: 1 } });
+  write('local_bad.json', '{oops');
+  write('local_null.json', 'null');
+  write('local_id.json', { sessionId: '../../x' });
+  write('local_cli.json', { sessionId: 'local_cli', cliSessionId: '../../outside/secret' });
+  write('local_time.json', { sessionId: 'local_time', lastTurnEdgeAt: 'x' });
+  write('other.json', { sessionId: 'local_other' });
+  await wait(2300);
+  assert.equal(dead, false);
+  const l = await list();
+  assert.deepEqual(l.map((s) => s.id), ['local_good']);
+  assert.equal(l[0].title, '');
+  fs.rmSync(at('desktop'), { recursive: true, force: true });
 });
